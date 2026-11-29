@@ -3,31 +3,23 @@ import Base from "../../layouts/Base.astro";
 import { getPosts, shortDate } from "../../data";
 
 const posts = await getPosts();
-const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
 ---
 
 <Base title="Blog" description="Notes and experiments: simulations, maps and models.">
-  <section>
+  <section class="wide">
     <div class="center"><h1 class="title">Blog</h1></div>
     <div class="divider"></div>
 
-    {years.map((y) => (
-      <>
-        <h3 class="year">{y}</h3>
-        <ul class="list">
-          {posts.filter((p) => p.data.date.getUTCFullYear() === y).map((p) => (
-            <li>
-              <div class="post-date code">
-                <span>{shortDate(p.data.date)}{p.data.wip && " · WIP"}{p.data.draft && " · draft"}</span>
-              </div>
-              <a class="title" href={`/blog/${p.id}`}>
-                {p.data.image && <img src={p.data.image} alt="" loading="lazy" />}
-                {p.data.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </>
-    ))}
+    <ul class="post-grid">
+      {posts.map((p) => (
+        <li>
+          <a href={`/blog/${p.id}`}>
+            {(p.data.thumb ?? p.data.image) && <img src={p.data.thumb ?? p.data.image} alt="" width="720" height="720" loading="lazy" />}
+            <span class="post-date code">{shortDate(p.data.date)}, {p.data.date.getUTCFullYear()}{p.data.wip && " · WIP"}{p.data.draft && " · draft"}</span>
+            <span class="post-title">{p.data.title}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 </Base>

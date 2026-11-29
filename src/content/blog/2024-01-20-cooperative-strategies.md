@@ -3,6 +3,7 @@ title: "Dominance of Cooperative Strategies in Iterated Prisoner's Dilemma with 
 summary: "Recreating Axelrod's first tournament in Python, then letting strategies reproduce by payoff to see which ones survive."
 date: 2024-01-20
 image: /img/viridis_stacked_100_percent_area_chart.png
+thumb: /img/thumbs/cooperative-strategies.png
 tags: [game theory, simulation, Python, Plotly]
 ---
 

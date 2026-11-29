@@ -11,6 +11,8 @@ const blog = defineCollection({
     summary: z.string(),
     date: z.coerce.date(),
     image: z.string().optional(),
+    // Square crop of `image` for the /blog grid (public/img/thumbs).
+    thumb: z.string().optional(),
     wip: z.boolean().default(false),
     draft: z.boolean().default(false),
   }),
@@ -30,4 +32,14 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { blog, projects };
+// Reference pages a post links to (full research reports, transcripts). Served at /refs/<file name>.
+const refs = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/content/refs" }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    date: z.coerce.date(),
+  }),
+});
+
+export const collections = { blog, projects, refs };

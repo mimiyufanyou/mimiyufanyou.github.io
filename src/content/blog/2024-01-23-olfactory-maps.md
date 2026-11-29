@@ -3,6 +3,7 @@ title: "Olfactory Maps!"
 summary: "Mapping the smells of a city — bakeries, florists, parks — with Folium and the Google Places API."
 date: 2024-01-23
 image: /img/stamen_toner_map.png
+thumb: /img/thumbs/olfactory-maps.png
 tags: [maps, Folium, Python]
 wip: true
 ---

@@ -1,0 +1,28 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { longDate } from "../../data";
+
+// Reference pages: long research write-ups and transcripts that a blog post links to.
+// They open in their own tab and are not listed on /blog.
+export async function getStaticPaths() {
+  const refs = await getCollection("refs");
+  return refs.map((r) => ({ params: { id: r.id }, props: { ref: r } }));
+}
+
+const { ref } = Astro.props;
+const { Content } = await render(ref);
+const d = ref.data;
+---
+
+<Base title={d.title} description={d.summary}>
+  <article class="ref">
+    <div class="center">
+      <p class="tools">Reference file</p>
+      <h1 class="title">{d.title}</h1>
+      <time class="code" datetime={d.date.toISOString()}>{longDate(d.date)}</time>
+    </div>
+    <div class="divider"></div>
+    <Content />
+  </article>
+</Base>

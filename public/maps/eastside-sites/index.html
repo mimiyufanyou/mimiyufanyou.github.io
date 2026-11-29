@@ -1,0 +1,685 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Eastside risk and livability map</title><meta name="robots" content="noindex"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}.scroll:has(#centers-table){max-height:520px;overflow-y:auto}</style></head><body>
+<title>Eastside Risk and Livability Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital@1&display=swap">
+<style>
+/* Layout: a survey sheet. One tool row (the map and its reading panel), then findings, two tables and the method in a single measured column. */
+:root {
+  --bg: #eef1ee; --surface: #fbfcfa; --ink: #17211e; --ink-2: #44524d; --muted: #66736e; --hair: #d3dad6;
+  --accent: #1f5a4a; --accent-ink: #ffffff; --wash: #e4ebe7;
+  --land: #f7f7f3; --water: #d0dadc; --shore: #a3b3b5; --boundary: #8a9691; --road: #9aa5a0; --line-ink: #17211e;
+  --risk-1: #ff8558; --risk-2: #dc5e2c; --risk-3: #b24005; --risk-4: #822b00;
+  --liv-1: #6da7ec; --liv-2: #3987e5; --liv-3: #1c5cab; --liv-4: #0d366b;
+  --both-a: #2a78d6; --both-b: #eb6834;
+  --grow-1: #27c389; --grow-2: #0f9e6d; --grow-3: #087b54; --grow-4: #01593b;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) and (min-width: 99999px) {
+  :root:not([data-theme="light"]) {
+    --bg: #101514; --surface: #171d1b; --ink: #e9eeea; --ink-2: #b9c4be; --muted: #8c9892; --hair: #2c3532;
+    --accent: #7ccab0; --accent-ink: #0c1512; --wash: #1f2825;
+    --land: #1d2422; --water: #11181a; --shore: #3a4648; --boundary: #6b7772; --road: #5d6965; --line-ink: #e9eeea;
+    --risk-1: #9a3400; --risk-2: #cd5019; --risk-3: #f77645; --risk-4: #ffb296;
+    --liv-1: #1c5cab; --liv-2: #3987e5; --liv-3: #86b6ef; --liv-4: #cde2fb;
+    --both-a: #3987e5; --both-b: #d95926;
+    --grow-1: #066c49; --grow-2: #029465; --grow-3: #1cbe84; --grow-4: #57e5a9;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101514; --surface: #171d1b; --ink: #e9eeea; --ink-2: #b9c4be; --muted: #8c9892; --hair: #2c3532;
+  --accent: #7ccab0; --accent-ink: #0c1512; --wash: #1f2825;
+  --land: #1d2422; --water: #11181a; --shore: #3a4648; --boundary: #6b7772; --road: #5d6965; --line-ink: #e9eeea;
+  --risk-1: #9a3400; --risk-2: #cd5019; --risk-3: #f77645; --risk-4: #ffb296;
+  --liv-1: #1c5cab; --liv-2: #3987e5; --liv-3: #86b6ef; --liv-4: #cde2fb;
+  --both-a: #3987e5; --both-b: #d95926;
+    --grow-1: #066c49; --grow-2: #029465; --grow-3: #1cbe84; --grow-4: #57e5a9;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { margin: 0; font-weight: 600; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.25rem); line-height: 1.15; }
+h2 { font-size: 1.2rem; line-height: 1.25; }
+h3 { font-size: 0.95rem; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+.eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.head { display: flex; flex-direction: column; gap: 10px; }
+.lede { max-width: 68ch; color: var(--ink-2); font-size: 1.02rem; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.seg { display: inline-flex; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); padding: 3px; gap: 2px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 6px 14px; border-radius: 6px; font-weight: 500; font-size: 0.9rem; color: var(--ink-2); }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.86rem; color: var(--ink-2); }
+.checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.checks input { accent-color: var(--accent); margin: 0; }
+.checks select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; padding: 2px 6px; }
+.op { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--ink-2); }
+.op input { accent-color: var(--accent); width: 120px; margin: 0; }
+.op output { font-family: var(--mono); font-size: 0.78rem; min-width: 4ch; }
+.ramp { display: flex; gap: 3px; margin-top: 3px; }
+.ramp i { width: 22px; height: 14px; border-radius: 3px; display: block; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(280px, 0.72fr); gap: 20px; align-items: start; }
+.mapbox { position: relative; width: 100%; aspect-ratio: 258 / 356; max-height: 88vh; background: var(--land); border: 1px solid var(--hair); border-radius: 4px; overflow: hidden; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: pan-y; }
+#map:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.zoom { position: absolute; right: calc(10px + env(safe-area-inset-right, 0px)); top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.zoom button { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); font: 500 18px/1 var(--sans); cursor: pointer; }
+.zoom button:hover { background: var(--wash); }
+.zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.zoom button.txt { font-size: 11px; letter-spacing: 0.02em; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; padding: 6px 9px; font-size: 0.8rem; line-height: 1.35; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14); white-space: nowrap; }
+.tip b { font-weight: 600; }
+.tip .k { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; text-align: center; padding: 16px; }
+.hint { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+.side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--hair); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel > p.note { font-size: 0.86rem; color: var(--ink-2); }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.legend li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 0.86rem; }
+.legend .sw { width: 22px; height: 14px; border-radius: 3px; margin-top: 3px; }
+.legend .sw.none { background: var(--land); border: 1px solid var(--boundary); }
+.legend b { font-weight: 600; }
+.legend small { display: block; color: var(--ink-2); font-size: 0.8rem; }
+.lines { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; color: var(--ink-2); padding-top: 8px; border-top: 1px solid var(--hair); }
+.lines span { display: inline-flex; align-items: center; gap: 6px; }
+.lines svg { flex: none; }
+
+.read h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.read .where { font-weight: 600; }
+.read .coord { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+.score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+.score .num { font-family: var(--mono); font-weight: 500; font-size: 1.35rem; line-height: 1.1; }
+.score .lab { font-size: 0.86rem; color: var(--ink-2); }
+.score .lab b { color: var(--ink); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--hair); background: var(--wash); color: var(--ink); }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; font-size: 0.86rem; }
+.rows dt { color: var(--ink-2); }
+.rows dd { margin: 0; font-family: var(--mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.sub { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); }
+.empty { color: var(--ink-2); font-size: 0.9rem; }
+
+.prose { display: flex; flex-direction: column; gap: 12px; max-width: 72ch; }
+.prose ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 8px; }
+.prose li { color: var(--ink-2); }
+.prose li b { color: var(--ink); font-weight: 600; }
+.block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.scroll { overflow-x: auto; border: 1px solid var(--hair); border-radius: 4px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--hair); vertical-align: top; }
+thead th { font-weight: 600; font-size: 0.78rem; color: var(--ink-2); background: var(--wash); white-space: normal; min-width: 84px; }
+tbody tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .go { all: unset; cursor: pointer; color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+td .go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.meter { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--wash); vertical-align: middle; margin-right: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--risk-2); border-radius: 3px; }
+.meter.liv i { background: var(--liv-2); }
+.tag { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); margin-left: 6px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.cols .prose { max-width: none; }
+.foot { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--hair); padding-top: 16px; }
+@media (max-width: 860px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .mapbox { max-height: none; }
+}
+</style>
+
+<div class="wrap">
+  <header class="head" hidden>
+    <p class="eyebrow">Lake Washington to the Snoqualmie Valley · 125 m cells · built 27 November 2026</p>
+    <h1>Eastside risk and livability map</h1>
+    <p class="lede" id="lede">Where the mapped flood, landslide and soft-ground hazards are, where daily needs are within a walk, and where the two overlap.</p>
+  </header>
+
+  <section class="block" aria-label="Map">
+    <div class="bar">
+      <div class="seg" role="radiogroup" aria-label="Layer">
+        <label><input type="radio" name="layer" id="layer-risk" value="risk"><span>Risk</span></label>
+        <label><input type="radio" name="layer" id="layer-liv" value="liv"><span>Livability</span></label>
+        <label><input type="radio" name="layer" id="layer-both" value="both" checked><span>Both</span></label>
+        <label><input type="radio" name="layer" id="layer-grow" value="grow"><span>Growth</span></label>
+      </div>
+      <label class="op" for="opacity">Shading <input type="range" id="opacity" min="15" max="100" step="5" value="20"><output id="opacity-out" for="opacity">20%</output></label>
+      <div class="checks" role="group" aria-label="Show on the map">
+        <label><input type="checkbox" id="show-city" checked>City limits</label>
+        <label><input type="checkbox" id="show-roads" checked>Highways</label>
+        <label><input type="checkbox" id="show-rail" checked>Light rail</label>
+        <label><input type="checkbox" id="show-faults" checked>Fault traces</label>
+        <label><input type="checkbox" id="show-centers" checked>Centers</label>
+        <label><input type="checkbox" id="show-markets" checked>Farmers markets</label>
+        <label hidden><input type="checkbox" id="show-land">Land for sale, 1+ acres</label>
+        <label><input type="checkbox" id="show-parcels" checked>Flat parcels, 1+ acres</label>
+        <label for="parcel-use">of use <select id="parcel-use"><option value="">any</option></select></label>
+      </div>
+    </div>
+    <div class="stage">
+      <div>
+        <div class="mapbox" id="mapbox">
+          <canvas id="map" tabindex="0" role="img" aria-label="Map of the Eastside shaded by the selected layer. The tables below give the same figures for each center and city."></canvas>
+          <div class="loading" id="loading">Loading 84,315 map cells…</div>
+          <div class="zoom">
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-fit" class="txt" aria-label="Show the whole map">Fit</button>
+          </div>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+        <p class="hint">Point at the map or tap it to read one cell. Zoom with the buttons, a pinch, or Ctrl or ⌘ and the scroll wheel; drag to move once zoomed in.</p>
+      </div>
+      <aside class="side">
+        <div class="panel" id="legend-panel">
+          <h2 id="legend-title">Risk</h2>
+          <p class="note" id="legend-note"></p>
+          <ul class="legend" id="legend"></ul>
+          <div class="lines" aria-label="Line symbols">
+            <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--line-ink)" stroke-width="2.4"/><circle cx="13" cy="4" r="3" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1.4"/></svg>Link 2 Line and stations</span>
+            <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--ink-2)" stroke-width="1.2" stroke-dasharray="6 4"/></svg>Fault trace, approximate</span>
+            <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--ink-2)" stroke-width="1.2" stroke-dasharray="1.5 3.5"/></svg>Fault trace, inferred</span>
+            <span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--road)" stroke-width="2"/></svg>Highway</span>
+            <span><svg width="12" height="12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" transform="rotate(45 6 6)" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1.4"/></svg>Center measured in the report</span>
+            
+            
+            
+            <span><svg width="18" height="12" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="9" fill="none" stroke="var(--line-ink)" stroke-width="1.2"/></svg>Flat parcel in county records</span>
+          </div>
+        </div>
+        <div class="panel read" id="read" aria-live="polite">
+          <h2>At this spot</h2>
+          <p class="empty" id="read-empty">Point at the map, tap it, or pick a center in the table below.</p>
+          <div id="read-body" hidden></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="block" hidden>
+    <h2>What the map shows</h2>
+    <div class="prose"><ul id="findings"></ul></div>
+  </section>
+
+  <section class="block" id="land-section" hidden>
+    <h2>Land for sale, 1 acre or more</h2>
+    <p class="lede" style="font-size:0.92rem" id="land-note"></p>
+    <div class="scroll"><table id="land-table">
+      <thead><tr><th>Listing</th><th class="n">Acres</th><th class="n">Asking price</th><th class="n">Per acre</th><th>Flat share</th><th class="n">Median slope</th><th class="n">In flood zone</th><th class="n">Risk here</th><th class="n">Livability</th><th>Zoning and place</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="block" id="parcel-section" hidden>
+    <h2>Flat parcels in county records, 1 acre or more</h2>
+    <p class="lede" style="font-size:0.92rem" id="parcel-note"></p>
+    <div class="scroll"><table id="parcel-summary">
+      <thead><tr><th>Present use</th><th class="n">Parcels</th><th class="n">Mostly flat</th><th class="n">Acres in the flat ones</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3 id="vacant-title" hidden>Vacant land, mostly flat: the 300 largest</h3>
+    <div class="scroll" style="max-height: 460px; overflow-y: auto"><table id="vacant-table" hidden>
+      <thead><tr><th>Parcel</th><th class="n">Acres</th><th>Flat share</th><th class="n">In flood zone</th><th class="n">Assessed land value</th><th>Zoning and place</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="block">
+    <h2>Centers, with the land around them</h2>
+    <p class="lede" style="font-size:0.92rem">Livability is the score at the center point. The risk columns are shares of the land within a half mile of it. Pick a name to see it on the map.</p>
+    <div class="scroll"><table id="centers-table">
+      <thead><tr><th>Center</th><th class="n">Livability</th><th class="n">People within a half mile, 2026</th><th class="n">Change since 2020</th><th>Land at moderate risk or higher</th><th class="n">Flood zone</th><th class="n">Soft ground</th><th class="n">Steep or slide</th><th class="n">Elevation</th><th>Nearest supermarket on foot</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="block">
+    <h2>The ten cities</h2>
+    <p class="lede" style="font-size:0.92rem">Population is the 2020 census count and the state's April 2026 estimate. The other columns are shares of each city's land, counted from the map cells inside its limits.</p>
+    <div class="scroll"><table id="city-table">
+      <thead><tr><th>City</th><th class="n">Population, 2020 to 2026</th><th class="n">Change</th><th>Land at moderate risk or higher</th><th class="n">High or very high</th><th>Land scoring 60 or more for livability</th><th class="n">60 or more and low risk</th><th class="n">60 or more on riskier ground</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="cols" hidden>
+    <div class="prose">
+      <h2>How risk is scored</h2>
+      <p>Each 125 m cell gets a score from 0 to 100 from three mapped hazards. The score is an index made for this map. It is not an official rating.</p>
+      <ul>
+        <li><b>Flood.</b> FEMA's flood map: the floodway, the 1%-a-year zone and the 0.2%-a-year zone.</li>
+        <li><b>Landslide.</b> The state's landslide inventory (deposits, scarps and debris fans) and the average slope around the cell, from nine lidar readings: 40% or more, or 25 to 40%. Gentler slopes are left out.</li>
+        <li><b>Soft ground.</b> The state's liquefaction susceptibility map, which marks ground that can lose strength in a strong earthquake.</li>
+      </ul>
+      <p>One severe hazard is enough for a high score, and a second hazard raises it. Fault traces are drawn as lines and are not in the score, because strong shaking reaches well beyond a mapped trace.</p>
+    </div>
+    <div class="prose">
+      <h2>How livability is scored</h2>
+      <p>Each cell gets up to 100 points for what OpenStreetMap shows nearby. Full points apply within 0.4 mile in a straight line, about a 10-minute walk on real streets, and fade to none at twice that distance.</p>
+      <ul id="weights"></ul>
+      <p>Farmers markets are shown as points and are not in the score, because they run one day a week for part of the year.</p>
+    </div>
+    <div class="prose">
+      <h2>How growth is measured</h2>
+      <p>The growth layer shows how many more people live within a half mile of each cell in April 2026 than in April 2020. It adds up the state's population estimates for the census blocks inside that half-mile circle.</p>
+      <ul>
+        <li>The estimates are the state's, not a count. In settled neighborhoods they drift down by a percent or two as households shrink, so small losses are not shaded.</li>
+        <li>A big gain usually means new apartments. The read-out also gives the homes added.</li>
+      </ul>
+    </div>
+    
+    <div class="prose">
+      <h2>Limits</h2>
+      <ul>
+        <li>The map screens a neighborhood. It does not rate a single lot, and a site-specific report can differ.</li>
+        <li>Distances are straight lines. A freeway, a lake or a steep hill can make the real walk much longer.</li>
+        <li>OpenStreetMap is mapped by volunteers. A store on it may have closed, and small businesses are under-counted.</li>
+        <li>Slope is averaged over about 375 m, so a narrow bluff or ravine can be missed.</li>
+        <li>Old coal-mine ground in Newcastle and south Bellevue, and street flooding from storm drains, are not on the map.</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="foot">Sources: USGS 3DEP lidar elevation; FEMA National Flood Hazard Layer; Washington Geological Survey landslide inventory, liquefaction susceptibility and fault maps; Washington Office of Financial Management small-area population estimates for 2020 census blocks; US Census TIGER city limits and water; King County and Washington State tax parcel records; © OpenStreetMap contributors for stores, parks, libraries, stations, bus stops, places to eat, highways and rail, pulled 27 November 2026. The scores are an index made for this map, not an official rating.</p>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+  const RISK = [
+    { name: 'None mapped', range: 'under 5' },
+    { name: 'Low', range: '5 to 29', note: 'Low or low-to-moderate liquefaction susceptibility.' },
+    { name: 'Moderate', range: '30 to 59', note: 'Moderate-to-high liquefaction susceptibility, the 0.2%-a-year flood zone, or an average slope of 25 to 40%.' },
+    { name: 'High', range: '60 to 84', note: 'High liquefaction susceptibility, a debris fan, or two moderate hazards together.' },
+    { name: 'Very high', range: '85 to 100', note: 'The 1%-a-year flood zone, a mapped landslide, or an average slope of 40% or more.' },
+  ];
+  const LIV = [
+    { name: 'Little within a walk', range: 'under 20' },
+    { name: 'A park or a bus stop', range: '20 to 39', note: 'One or two things nearby, usually a park or a bus stop.' },
+    { name: 'Some daily needs', range: '40 to 59', note: 'Typically a supermarket or a cluster of places to eat, with a park or a bus stop.' },
+    { name: 'Most daily needs', range: '60 to 79', note: 'Groceries, a park, buses and places to eat within about a 10-minute walk.' },
+    { name: 'Nearly everything', range: '80 to 100', note: 'All of that, plus a Link station or a library.' },
+  ];
+  const GROW = [
+    { name: 'Little change, or fewer people', range: 'under +100' },
+    { name: '+100 to +400 people', range: '' },
+    { name: '+400 to +1,000 people', range: '' },
+    { name: '+1,000 to +2,000 people', range: '' },
+    { name: '+2,000 people or more', range: '' },
+  ];
+  const FLOOD = ['', '0.2%-a-year flood zone', '1%-a-year flood zone', 'Floodway'];
+  const WEIGHT_TEXT = { supermarket: 'A supermarket', park: 'A named public park (full points within 0.2 mile)', library: 'A public library', rail: 'A Link light rail station',
+    bus: 'Two or more bus stops within 0.2 mile', eat: 'Fifteen or more places to eat and drink within 0.4 mile', pharmacy: 'A pharmacy' };
+
+  const S = { layer: 'both', alpha: { risk: 1, liv: 1, both: 0.2, grow: 1 }, show: { city: true, roads: true, rail: true, faults: true, centers: true, markets: true, land: false, parcels: true }, use: '', sel: null, view: null, fitK: 1, hover: -1, pin: -1, ready: false };
+  let G = null, N = 0, D = {}, has = null, F = { city: [], water: [], waterlabel: [], road: [], rail: [], station: [], fault: [], center: [], market: [], citystat: [], listing: [], parcel: [], parcelstat: [] }, META = null;
+  let layerCanvas = {}, COL = {}, LAND = {};
+  const canvas = $('#map'), ctx = canvas.getContext('2d'), box = $('#mapbox'), tip = $('#tip');
+  let W = 0, H = 0, DPR = 1;
+
+  const U = (lon) => (lon - G.lon0) / G.dlon + 0.5;
+  const V = (lat) => (G.lat0 + (G.nlat - 1) * G.dlat - lat) / G.dlat + 0.5;
+  const SX = (u) => (u - S.view.u0) * S.view.k, SY = (v) => (v - S.view.v0) * S.view.k;
+  const proj = (p) => [U(p[0]), V(p[1])];
+
+  function classOf(edges, v) { let k = 0; while (k < edges.length && v >= edges[k]) k++; return k; }
+
+  function readColors() {
+    const names = ['land', 'water', 'shore', 'boundary', 'road', 'line-ink', 'surface', 'ink', 'ink-2', 'muted', 'risk-1', 'risk-2', 'risk-3', 'risk-4', 'liv-1', 'liv-2', 'liv-3', 'liv-4', 'both-a', 'both-b', 'grow-1', 'grow-2', 'grow-3', 'grow-4'];
+    COL = {}; names.forEach((n) => { COL[n] = cssv('--' + n); });
+  }
+
+  function buildLayers() {
+    const make = (fn) => {
+      const c = document.createElement('canvas'); c.width = G.nlon; c.height = G.nlat;
+      const x = c.getContext('2d'), im = x.createImageData(G.nlon, G.nlat), d = im.data;
+      for (let j = 0; j < G.nlat; j++) for (let i = 0; i < G.nlon; i++) {
+        const idx = j * G.nlon + i; if (!has[idx]) continue;
+        const col = fn(idx); if (!col) continue;
+        const o = ((G.nlat - 1 - j) * G.nlon + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+      x.putImageData(im, 0, 0); return c;
+    };
+    const rc = [null, rgb(COL['risk-1']), rgb(COL['risk-2']), rgb(COL['risk-3']), rgb(COL['risk-4'])];
+    const lc = [null, rgb(COL['liv-1']), rgb(COL['liv-2']), rgb(COL['liv-3']), rgb(COL['liv-4'])];
+    layerCanvas.risk = make((i) => rc[classOf(META.riskEdges, D.r[i])]);
+    layerCanvas.liv = make((i) => lc[classOf(META.livEdges, D.l[i])]);
+    const gc = [null, rgb(COL['grow-1']), rgb(COL['grow-2']), rgb(COL['grow-3']), rgb(COL['grow-4'])];
+    layerCanvas.grow = make((i) => gc[classOf(META.growEdges, D.p26[i] - D.p20[i])]);
+  }
+
+  function resize() {
+    const r = box.getBoundingClientRect(); const w = Math.max(50, r.width), h = Math.max(50, r.height);
+    DPR = Math.min(3, window.devicePixelRatio || 1);
+    const atFit = !S.view || Math.abs(S.view.k - S.fitK) < 1e-6;
+    const center = S.view ? [S.view.u0 + W / 2 / S.view.k, S.view.v0 + H / 2 / S.view.k] : null;
+    W = w; H = h; canvas.width = Math.round(w * DPR); canvas.height = Math.round(h * DPR);
+    if (!G) return;
+    S.fitK = Math.min(W / G.nlon, H / G.nlat);
+    if (atFit) fit(); else { S.view.u0 = center[0] - W / 2 / S.view.k; S.view.v0 = center[1] - H / 2 / S.view.k; clampView(); }
+    draw();
+  }
+  function fit() { S.view = { k: S.fitK, u0: (G.nlon - W / S.fitK) / 2, v0: (G.nlat - H / S.fitK) / 2 }; syncTouch(); }
+  function clampView() {
+    const v = S.view, vw = W / v.k, vh = H / v.k;
+    v.u0 = vw >= G.nlon ? (G.nlon - vw) / 2 : Math.max(0, Math.min(G.nlon - vw, v.u0));
+    v.v0 = vh >= G.nlat ? (G.nlat - vh) / 2 : Math.max(0, Math.min(G.nlat - vh, v.v0));
+  }
+  function zoomAt(f, px, py) {
+    const v = S.view, k = Math.max(S.fitK, Math.min(S.fitK * 24, v.k * f));
+    const u = v.u0 + px / v.k, w = v.v0 + py / v.k;
+    v.k = k; v.u0 = u - px / k; v.v0 = w - py / k; clampView(); syncTouch(); draw();
+  }
+  function syncTouch() { canvas.style.touchAction = S.view && S.view.k > S.fitK * 1.01 ? 'none' : 'pan-y'; }
+
+  function path(rings) { for (const ring of rings) { for (let i = 0; i < ring.length; i++) { const x = SX(ring[i][0]), y = SY(ring[i][1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); } }
+  function lines(ls) { for (const l of ls) for (let i = 0; i < l.length; i++) { const x = SX(l[i][0]), y = SY(l[i][1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } }
+  function halo(text, x, y, color) { ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = COL.land; ctx.globalAlpha = 0.9; ctx.strokeText(text, x, y); ctx.globalAlpha = 1; ctx.fillStyle = color; ctx.fillText(text, x, y); }
+
+  function draw() {
+    if (!S.ready) return;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = COL.land; ctx.fillRect(0, 0, W, H);
+    const v = S.view, z = v.k / S.fitK;
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = S.alpha[S.layer];
+    if (S.layer === 'both') {
+      // both full layers, see-through: multiply on a light map and screen on a dark one, so neither hides the other
+      const c = rgb(COL.land), dark = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) < 110;
+      ctx.globalCompositeOperation = dark ? 'screen' : 'multiply';
+      ctx.drawImage(layerCanvas.risk, SX(0), SY(0), G.nlon * v.k, G.nlat * v.k);
+      ctx.drawImage(layerCanvas.liv, SX(0), SY(0), G.nlon * v.k, G.nlat * v.k);
+      ctx.globalCompositeOperation = 'source-over';
+    } else ctx.drawImage(layerCanvas[S.layer], SX(0), SY(0), G.nlon * v.k, G.nlat * v.k);
+    ctx.globalAlpha = 1;
+    // water over the cells, so shorelines stay clean
+    ctx.beginPath(); for (const w of F.water) for (const p of w.polys) path(p); ctx.fillStyle = COL.water; ctx.fill('evenodd');
+    ctx.lineWidth = 0.8; ctx.strokeStyle = COL.shore; ctx.stroke();
+    const placed = [];
+    const free = (x, y, w, h) => { if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) return false; for (const b of placed) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false; return true; };
+    if (S.show.city) {
+      ctx.beginPath(); for (const c of F.city) for (const p of c.polys) path(p);
+      ctx.lineWidth = 1; ctx.strokeStyle = COL.boundary; ctx.setLineDash([]); ctx.stroke();
+    }
+    if (S.show.roads) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); for (const r of F.road) lines(r.lines); ctx.lineWidth = 3.6; ctx.strokeStyle = COL.land; ctx.stroke();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = COL.road; ctx.stroke();
+    }
+    if (S.show.faults) {
+      const dash = { accurate: [], approximate: [6, 4], inferred: [1.5, 3.5] };
+      for (const pass of [0, 1]) for (const f of F.fault) {
+        ctx.beginPath(); lines(f.lines); ctx.setLineDash(pass ? dash[f.conf] || [] : []);
+        ctx.lineWidth = pass ? 1.2 : 3.2; ctx.strokeStyle = pass ? COL['ink-2'] : COL.land; ctx.globalAlpha = pass ? 1 : 0.7; ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    if (S.show.rail) {
+      ctx.beginPath(); for (const r of F.rail) lines(r.lines); ctx.lineWidth = 4.6; ctx.strokeStyle = COL.land; ctx.stroke();
+      ctx.lineWidth = 2.4; ctx.strokeStyle = COL['line-ink']; ctx.stroke();
+      for (const s of F.station) { const x = SX(s.uv[0]), y = SY(s.uv[1]); ctx.beginPath(); ctx.arc(x, y, z > 2 ? 4 : 3, 0, 6.3); ctx.fillStyle = COL.surface; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = COL['line-ink']; ctx.stroke(); placed.push([x - 5, y - 5, 10, 10]); }
+    }
+    if (S.show.parcels) {
+      ctx.beginPath(); for (const p of F.parcel) if (!S.use || p.use === S.use) for (const poly of p.polys) path(poly);
+      ctx.fillStyle = COL.surface; ctx.globalAlpha = 0.45; ctx.fill('evenodd'); ctx.globalAlpha = 0.75; ctx.lineWidth = 0.7; ctx.strokeStyle = COL['line-ink']; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (S.show.land) {
+      ctx.beginPath(); for (const l of F.listing) if (l.polys) for (const poly of l.polys) path(poly);
+      ctx.lineWidth = 3.4; ctx.strokeStyle = COL.land; ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = COL['line-ink']; ctx.stroke();
+      for (const l of F.listing) { const x = SX(l.uv[0]), y = SY(l.uv[1]), r = z > 2 ? 6.5 : 5.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fillStyle = COL.surface; ctx.fill();
+        if (l.flat10 != null && l.flat10 >= 0.5) { ctx.beginPath(); if (l.flat10 >= 0.75) ctx.arc(x, y, r, 0, 6.3); else { ctx.moveTo(x, y - r); ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2); ctx.closePath(); } ctx.fillStyle = COL['line-ink']; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.lineWidth = 1.5; ctx.strokeStyle = COL['line-ink']; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, 6.3); ctx.lineWidth = 1.2; ctx.strokeStyle = COL.surface; ctx.stroke(); placed.push([x - 8, y - 8, 16, 16]); }
+    }
+    if (S.sel) { ctx.beginPath(); if (S.sel.polys) for (const poly of S.sel.polys) path(poly); ctx.lineWidth = 4.5; ctx.strokeStyle = COL.land; ctx.stroke(); ctx.lineWidth = 2.4; ctx.strokeStyle = COL['line-ink']; ctx.stroke(); }
+    // labels: cities first, then water, centers, stations, roads
+    ctx.textBaseline = 'middle';
+    if (S.show.city) {
+      ctx.font = '600 11px ' + cssv('--sans'); try { ctx.letterSpacing = '0.09em'; } catch (e) {}
+      for (const c of F.city) { if (!c.main && z < 2.2) continue; const t = c.name.toUpperCase(), w = ctx.measureText(t).width, x = SX(c.luv[0]) - w / 2, y = SY(c.luv[1]);
+        if (free(x - 3, y - 8, w + 6, 16)) { halo(t, x, y, COL['ink-2']); placed.push([x - 3, y - 8, w + 6, 16]); } }
+      try { ctx.letterSpacing = '0px'; } catch (e) {}
+    }
+    ctx.font = 'italic 12px ' + cssv('--serif');
+    for (const l of F.waterlabel) { const w = ctx.measureText(l.name).width, x = SX(l.uv[0]) - w / 2, y = SY(l.uv[1]); if (free(x, y - 8, w, 16)) { halo(l.name, x, y, COL.muted); placed.push([x, y - 8, w, 16]); } }
+    if (S.show.markets) {
+      ctx.font = '500 10.5px ' + cssv('--sans');
+      for (const m of F.market) { const x = SX(m.uv[0]), y = SY(m.uv[1]); ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.3); ctx.fillStyle = COL['line-ink']; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.3); ctx.fillStyle = COL.surface; ctx.fill();
+        if (z > 1.6) { const t = m.name.replace(' Farmers Market', '') + ' market, ' + m.day.slice(0, 3), w = ctx.measureText(t).width; if (free(x + 8, y - 7, w, 14)) { halo(t, x + 8, y, COL.ink); placed.push([x + 8, y - 7, w, 14]); } } }
+    }
+    if (S.show.centers) {
+      ctx.font = '500 11px ' + cssv('--sans');
+      const cs = F.center.filter((c) => c.main || z > 1.5).sort((a, b) => (b.main - a.main) || (b.liv - a.liv));
+      let room = W < 480 && z < 1.5 ? 9 : 999;
+      for (const c of cs) { const x = SX(c.uv[0]), y = SY(c.uv[1]); if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = COL.surface; ctx.fillRect(-3.5, -3.5, 7, 7); ctx.lineWidth = 1.4; ctx.strokeStyle = COL['line-ink']; ctx.strokeRect(-3.5, -3.5, 7, 7); ctx.restore(); }
+      for (const c of cs) { const x = SX(c.uv[0]), y = SY(c.uv[1]); if (x < 0 || y < 0 || x > W || y > H) continue; const t = c.label, w = ctx.measureText(t).width;
+        if (room <= 0) break;
+        for (const [dx, dy] of [[8, 0], [-8 - w, 0], [-w / 2, -12], [-w / 2, 12]]) { if (free(x + dx - 2, y + dy - 7, w + 4, 14)) { halo(t, x + dx, y + dy, COL.ink); placed.push([x + dx - 2, y + dy - 7, w + 4, 14]); room--; break; } } }
+    }
+    if (S.show.land && z > 1.4) { ctx.font = '500 10.5px ' + cssv('--sans'); for (const l of F.listing) { const x = SX(l.uv[0]), y = SY(l.uv[1]); if (x < 0 || y < 0 || x > W || y > H) continue; const t = fmtAcres(l.acres) + ' ac, ' + money(l.price), w = ctx.measureText(t).width; if (free(x + 10, y - 7, w, 14)) { halo(t, x + 10, y, COL.ink); placed.push([x + 10, y - 7, w, 14]); } } }
+    if (S.show.rail && z > 2.4) { ctx.font = '400 10.5px ' + cssv('--sans'); for (const s of F.station) { const x = SX(s.uv[0]), y = SY(s.uv[1]), t = s.name + ' station', w = ctx.measureText(t).width; if (free(x + 7, y - 7, w, 14)) { halo(t, x + 7, y, COL['ink-2']); placed.push([x + 7, y - 7, w, 14]); } } }
+    if (S.show.roads) { ctx.font = '500 9.5px ' + cssv('--mono'); for (const r of F.road) { if (!r.luv) continue; const t = r.ref.replace('SR ', 'SR-').replace('I ', 'I-'), w = ctx.measureText(t).width, x = SX(r.luv[0]) - w / 2, y = SY(r.luv[1]); if (free(x - 2, y - 6, w + 4, 12)) { halo(t, x, y, COL.muted); placed.push([x - 2, y - 6, w + 4, 12]); } } }
+    // selected cells
+    for (const [idx, wgt] of [[S.pin, 2], [S.hover, 1.2]]) { if (idx < 0) continue; const i = idx % G.nlon, j = Math.floor(idx / G.nlon), x = SX(i), y = SY(G.nlat - 1 - j), s = Math.max(v.k, 5), o = (s - v.k) / 2;
+      ctx.lineWidth = wgt + 2; ctx.strokeStyle = COL.land; ctx.strokeRect(x - o, y - o, s, s); ctx.lineWidth = wgt; ctx.strokeStyle = COL['line-ink']; ctx.strokeRect(x - o, y - o, s, s); }
+    frame();
+  }
+
+  function frame() {
+    // neatline ticks every 0.05 degrees, a scale bar in miles and a north arrow, as on a survey sheet
+    const v = S.view; ctx.font = '400 9.5px ' + cssv('--mono'); ctx.textBaseline = 'alphabetic';
+    const lonA = G.lon0 + (v.u0 - 0.5) * G.dlon, lonB = lonA + (W / v.k) * G.dlon, latT = G.lat0 + (G.nlat - 1) * G.dlat - (v.v0 - 0.5) * G.dlat, latB = latT - (H / v.k) * G.dlat;
+    const step = (lonB - lonA) > 0.3 ? 0.1 : (lonB - lonA) > 0.12 ? 0.05 : 0.02;
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1;
+    for (let x = Math.ceil(lonA / step) * step; x < lonB; x += step) { const px = SX(U(x)); if (px < 46 || px > W - 60) continue; ctx.beginPath(); ctx.moveTo(px, H); ctx.lineTo(px, H - 6); ctx.stroke(); const t = Math.abs(x).toFixed(2) + '°W'; halo(t, px - ctx.measureText(t).width / 2, H - 9, COL.muted); }
+    for (let y = Math.ceil(latB / step) * step; y < latT; y += step) { const py = SY(V(y)); if (py < 30 || py > H - 46) continue; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(6, py); ctx.stroke(); halo(y.toFixed(2) + '°N', 9, py + 3, COL.muted); }
+    const mPerPx = 125 / v.k; let miles = 5; for (const m of [5, 2, 1, 0.5, 0.25, 0.1]) { miles = m; if (m * 1609.344 / mPerPx <= 130) break; }
+    const len = miles * 1609.344 / mPerPx, x0 = 12, y0 = H - 28;
+    ctx.fillStyle = COL.land; ctx.globalAlpha = 0.8; ctx.fillRect(x0 - 5, y0 - 16, len + 10, 24); ctx.globalAlpha = 1;
+    ctx.strokeStyle = COL['line-ink']; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x0, y0 - 5); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0); ctx.lineTo(x0 + len, y0 - 5); ctx.stroke();
+    ctx.fillStyle = COL.ink; ctx.fillText(miles + (miles === 1 ? ' mile' : ' miles'), x0 + 4, y0 - 5);
+    const nx = 22, ny = 34; ctx.beginPath(); ctx.moveTo(nx, ny - 20); ctx.lineTo(nx - 5, ny - 8); ctx.lineTo(nx + 5, ny - 8); ctx.closePath(); ctx.fillStyle = COL['line-ink']; ctx.fill();
+    ctx.font = '500 10px ' + cssv('--mono'); halo('N', nx - 3.2, ny + 2, COL.ink);
+  }
+
+  // ---------- land for sale and county parcels
+  const fmtAcres = (a) => (a >= 100 ? Math.round(a).toLocaleString('en-US') : a.toFixed(a % 1 ? 1 : 0));
+  const money = (v) => (v == null ? 'price not shown' : v >= 1e6 ? '$' + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(v / 1000) + 'K');
+  const pct = (v) => (v == null ? 'n/a' : Math.round(v * 100) + '%');
+  const cellOf = (p) => { const i = Math.round((p[0] - G.lon0) / G.dlon), j = Math.round((p[1] - G.lat0) / G.dlat); return i >= 0 && j >= 0 && i < G.nlon && j < G.nlat && has[j * G.nlon + i] ? j * G.nlon + i : -1; };
+  const inPoly = (polys, u, v) => { let inside = false; for (const rings of polys) for (const r of rings) for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const xa = r[a][0], ya = r[a][1], xb = r[b][0], yb = r[b][1]; if ((ya > v) !== (yb > v) && u < (xb - xa) * (v - ya) / (yb - ya) + xa) inside = !inside; } return inside; };
+  function landAt(px, py) {
+    if (S.show.land) { let best = null, bd = 11; for (const l of F.listing) { const d = Math.hypot(SX(l.uv[0]) - px, SY(l.uv[1]) - py); if (d < bd) { bd = d; best = l; } } if (best) return best; }
+    const u = S.view.u0 + px / S.view.k, v = S.view.v0 + py / S.view.k;
+    if (S.show.land) for (const l of F.listing) if (l.polys && inPoly(l.polys, u, v)) return l;
+    if (S.show.parcels) for (const p of F.parcel) if ((!S.use || p.use === S.use) && u >= p.bb[0] && u <= p.bb[2] && v >= p.bb[1] && v <= p.bb[3] && inPoly(p.polys, u, v)) return p;
+    return null;
+  }
+  function landBlock(it) {
+    const w = el('div'); w.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--hair)';
+    const forSale = it.t === 'listing';
+    w.append(el('p', 'sub', forSale ? 'Land for sale' : 'County parcel, not known to be for sale'));
+    const h = el('h3'); h.append(el('span', 'where', it.address || (it.pin ? 'Parcel ' + it.pin : 'Parcel'))); w.append(h);
+    const dl = el('dl', 'rows'); const row = (k, val) => { if (val != null && val !== '') dl.append(el('dt', null, k), el('dd', null, val)); };
+    row('Lot size', fmtAcres(it.acres) + ' acres'); if (forSale) { row('Asking price', it.price == null ? 'not shown' : '$' + it.price.toLocaleString('en-US')); if (it.price && it.acres) row('Per acre', '$' + Math.round(it.price / it.acres).toLocaleString('en-US')); }
+    row('Flat share (slope under 10%)', it.flat10 == null ? 'not measured' : pct(it.flat10)); row('Median slope', it.slopeMedian == null ? null : it.slopeMedian.toFixed(0) + '%'); row('In the 1% flood zone', it.flood == null ? null : pct(it.flood)); row('On soft ground', it.soft == null ? null : pct(it.soft));
+    row('Present use', it.useRaw || it.use); row('Zoning', it.zoning); row('Place', it.city); if (!forSale) row('Assessed land value', it.landValue ? '$' + it.landValue.toLocaleString('en-US') : null); if (forSale && it.parcelAcres) row('Matched county parcel', (it.pin || '') + ', ' + fmtAcres(it.parcelAcres) + ' acres');
+    w.append(dl);
+    if (it.url) { const a = el('a', null, forSale ? 'Open the listing on Redfin' : 'Open the county parcel record'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; w.append(a); }
+    return w;
+  }
+
+  // ---------- reading one cell
+  const mi = (h) => (h >= 999 ? 'over 10 mi' : h < 10 ? '0.0' + h + ' mi' : (h / 100).toFixed(1) + ' mi');
+  function cellAt(px, py) { const v = S.view, i = Math.floor(v.u0 + px / v.k), jt = Math.floor(v.v0 + py / v.k); if (i < 0 || jt < 0 || i >= G.nlon || jt >= G.nlat) return -1; const idx = (G.nlat - 1 - jt) * G.nlon + i; return has[idx] ? idx : -2; }
+  function hazards(i) {
+    const out = [];
+    if (D.fl[i]) out.push(FLOOD[D.fl[i]]);
+    if (D.ls[i] & 1) out.push('Mapped landslide deposit'); if (D.ls[i] & 2) out.push('Landslide scarp or flank'); if (D.ls[i] & 4) out.push('Debris fan');
+    if (D.sl[i] >= 25) out.push('Average slope ' + D.sl[i] + '%');
+    if (D.q[i] === 8) out.push('Peat, soft ground'); else if (D.q[i] >= 4 && D.q[i] <= 7) out.push('Liquefaction susceptibility: ' + META.liq[D.q[i]]);
+    return out;
+  }
+  function showCell(i) {
+    const body = $('#read-body'); body.textContent = ''; $('#read-empty').hidden = true; body.hidden = false;
+    const ii = i % G.nlon, jj = Math.floor(i / G.nlon), lon = G.lon0 + ii * G.dlon, lat = G.lat0 + jj * G.dlat;
+    const h = el('h3'); h.append(el('span', 'where', META.cities[D.c[i]] || 'Outside the mapped city limits'), el('span', 'coord', lat.toFixed(4) + '°N ' + Math.abs(lon).toFixed(4) + '°W'));
+    const wrap = el('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px'; if (S.sel) wrap.append(landBlock(S.sel)); wrap.append(h);
+    const rk = classOf(META.riskEdges, D.r[i]), lk = classOf(META.livEdges, D.l[i]);
+    const s1 = el('div', 'score'); s1.append(el('span', 'num', String(D.r[i]))); const l1 = el('span', 'lab'); l1.append(el('b', null, 'Risk: ' + RISK[rk].name.toLowerCase()), document.createTextNode(' · index out of 100')); s1.append(l1); wrap.append(s1);
+    const hz = hazards(i), chips = el('div', 'chips'); (hz.length ? hz : ['No mapped flood, slide or soft-ground hazard']).forEach((t) => chips.append(el('span', 'chip', t))); wrap.append(chips);
+    const s2 = el('div', 'score'); s2.append(el('span', 'num', String(D.l[i]))); const l2 = el('span', 'lab'); l2.append(el('b', null, 'Livability: ' + LIV[lk].name.toLowerCase()), document.createTextNode(' · points out of 100')); s2.append(l2); wrap.append(s2);
+    const dl = el('dl', 'rows'); const row = (k, val) => { dl.append(el('dt', null, k), el('dd', null, val)); };
+    row('Supermarket', mi(D.dS[i])); row('Named park', mi(D.dP[i])); row('Public library', mi(D.dL[i])); row('Link station', mi(D.dR[i])); row('Pharmacy', mi(D.dX[i]));
+    row('Places to eat within 0.4 mi', String(D.nE[i])); row('Bus stops within 0.2 mi', String(D.nB[i]));
+    wrap.append(dl);
+    const g = D.p26[i] - D.p20[i], pct = D.p20[i] > 0 ? ' (' + (g > 0 ? '+' : '') + (100 * g / D.p20[i]).toFixed(0) + '%)' : '';
+    const s3 = el('div', 'score'); s3.append(el('span', 'num', (g > 0 ? '+' : '') + g.toLocaleString('en-US'))); const l3 = el('span', 'lab'); l3.append(el('b', null, 'People within a half mile'), document.createTextNode(' · change since 2020' + pct)); s3.append(l3); wrap.append(s3);
+    const dg = el('dl', 'rows'); dg.append(el('dt', null, 'People within a half mile, 2026'), el('dd', null, D.p26[i].toLocaleString('en-US')), el('dt', null, 'Homes added since 2020'), el('dd', null, (D.dh[i] > 0 ? '+' : '') + D.dh[i].toLocaleString('en-US'))); wrap.append(dg);
+    const d2 = el('dl', 'rows'); d2.append(el('dt', null, 'Elevation'), el('dd', null, D.el[i].toLocaleString('en-US') + ' ft'));
+    if (D.sl[i] >= 0) d2.append(el('dt', null, 'Average slope'), el('dd', null, D.sl[i] + '%'));
+    d2.append(el('dt', null, 'Nearest mapped fault trace'), el('dd', null, (D.dF[i] / 10).toFixed(1) + ' mi'));
+    wrap.append(d2, el('p', 'sub', META.faultSystems[D.fz[i]] + ((D.ls[i] & 8) ? '' : ' · outside the detailed landslide mapping')));
+    body.append(wrap);
+  }
+  function showTip(i, px, py) {
+    tip.textContent = '';
+    const a = el('div'); const k1 = el('span', 'k'); k1.style.background = 'var(--risk-2)'; a.append(k1, el('b', null, String(D.r[i])), document.createTextNode(' risk · ' + RISK[classOf(META.riskEdges, D.r[i])].name.toLowerCase()));
+    const b = el('div'); const k2 = el('span', 'k'); k2.style.background = 'var(--liv-2)'; b.append(k2, el('b', null, String(D.l[i])), document.createTextNode(' livability'));
+    const g = D.p26[i] - D.p20[i], c = el('div'), k3 = el('span', 'k'); k3.style.background = 'var(--grow-2)'; c.append(k3, el('b', null, (g > 0 ? '+' : '') + g.toLocaleString('en-US')), document.createTextNode(' people nearby since 2020'));
+    tip.append(a, b, c); tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = Math.max(4, Math.min(W - tw - 4, px + 14)) + 'px'; tip.style.top = Math.max(4, Math.min(H - th - 4, py - th - 10)) + 'px';
+  }
+  function setHover(i, px, py) { if (i === S.hover) { if (i >= 0) showTip(i, px, py); return; } S.hover = i; if (i >= 0) { showCell(i); showTip(i, px, py); } else { tip.hidden = true; if (S.pin >= 0) showCell(S.pin); } draw(); }
+  function pin(i) { S.pin = i; if (i >= 0) showCell(i); draw(); }
+  function flyTo(c, sel) { S.sel = sel || null; const k = Math.max(S.view.k, S.fitK * (sel ? 9 : 5)); S.view = { k, u0: c.uv[0] - W / 2 / k, v0: c.uv[1] - H / 2 / k }; clampView(); syncTouch(); const i = Math.round((c.p[0] - G.lon0) / G.dlon), j = Math.round((c.p[1] - G.lat0) / G.dlat); pin(has[j * G.nlon + i] ? j * G.nlon + i : -1); box.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
+
+  // ---------- pointer, wheel and keys
+  const ptr = new Map(); let drag = null, pinch = null;
+  const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.addEventListener('pointerdown', (e) => { if (!S.ready) return; const p = local(e); ptr.set(e.pointerId, p); try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+    if (ptr.size === 1) drag = { x: p[0], y: p[1], u0: S.view.u0, v0: S.view.v0, moved: false };
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: S.view.k }; drag = null; } });
+  canvas.addEventListener('pointermove', (e) => { if (!S.ready) return; const p = local(e);
+    if (ptr.has(e.pointerId)) ptr.set(e.pointerId, p);
+    if (pinch && ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((pinch.k * d / pinch.d) / S.view.k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
+    if (drag && ptr.size === 1) { const dx = p[0] - drag.x, dy = p[1] - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true;
+      if (drag.moved && S.view.k > S.fitK * 1.01) { S.view.u0 = drag.u0 - dx / S.view.k; S.view.v0 = drag.v0 - dy / S.view.k; clampView(); tip.hidden = true; draw(); return; } }
+    if (e.pointerType !== 'touch') setHover(cellAt(p[0], p[1]), p[0], p[1]); });
+  const up = (e) => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null;
+    if (drag && !drag.moved && p && e.type === 'pointerup') { const i = cellAt(p[0], p[1]); S.sel = landAt(p[0], p[1]); pin(i >= 0 ? i : -1); if (i >= 0 && e.pointerType === 'touch') showTip(i, p[0], p[1]); }
+    if (ptr.size === 0) drag = null; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerleave', () => { if (!ptr.size) setHover(-1, 0, 0); });
+  canvas.addEventListener('wheel', (e) => { if (!S.ready || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const p = local(e); zoomAt(Math.exp(-e.deltaY * 0.01), p[0], p[1]); }, { passive: false });
+  canvas.addEventListener('keydown', (e) => { if (!S.ready) return; const step = 40 / S.view.k; let used = true;
+    if (e.key === '+' || e.key === '=') zoomAt(1.4, W / 2, H / 2); else if (e.key === '-') zoomAt(1 / 1.4, W / 2, H / 2); else if (e.key === '0') { fit(); draw(); }
+    else if (e.key === 'ArrowLeft') S.view.u0 -= step; else if (e.key === 'ArrowRight') S.view.u0 += step; else if (e.key === 'ArrowUp') S.view.v0 -= step; else if (e.key === 'ArrowDown') S.view.v0 += step; else used = false;
+    if (used) { e.preventDefault(); clampView(); draw(); } });
+  $('#zoom-in').addEventListener('click', () => S.ready && zoomAt(1.6, W / 2, H / 2));
+  $('#zoom-out').addEventListener('click', () => S.ready && zoomAt(1 / 1.6, W / 2, H / 2));
+  $('#zoom-fit').addEventListener('click', () => { if (S.ready) { fit(); draw(); } });
+  const op = $('#opacity'), opOut = $('#opacity-out');
+  const syncOp = () => { op.value = Math.round(S.alpha[S.layer] * 100); opOut.textContent = op.value + '%'; };
+  op.addEventListener('input', () => { S.alpha[S.layer] = op.value / 100; opOut.textContent = op.value + '%'; draw(); });
+  document.querySelectorAll('input[name="layer"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { S.layer = r.value; syncOp(); legend(); draw(); } }));
+  for (const k of Object.keys(S.show)) $('#show-' + k).addEventListener('change', (e) => { S.show[k] = e.target.checked; draw(); });
+  $('#parcel-use').addEventListener('change', (e) => { S.use = e.target.value; if (!S.show.parcels) { S.show.parcels = true; $('#show-parcels').checked = true; } draw(); });
+
+  // ---------- legend, tables, findings
+  function legend() {
+    const ul = $('#legend'); ul.textContent = '';
+    const item = (color, title, note) => { const li = el('li'), sw = el('span', 'sw' + (color ? '' : ' none')); if (color) sw.style.background = color; const t = el('span'); t.append(el('b', null, title)); if (note) t.append(el('small', null, note)); li.append(sw, t); ul.append(li); };
+    if (S.layer === 'risk') { $('#legend-title').textContent = 'Risk'; $('#legend-note').textContent = 'Mapped flood, landslide and soft-ground hazards, combined into one index.';
+      for (let k = 4; k >= 1; k--) item('var(--risk-' + k + ')', RISK[k].name + ' · ' + RISK[k].range, RISK[k].note); item(null, 'None mapped', 'No flood zone, mapped slide, soft ground or slope of 25% or more. Not shaded.'); }
+    else if (S.layer === 'liv') { $('#legend-title').textContent = 'Livability'; $('#legend-note').textContent = 'What is within a walk: groceries, parks, a library, light rail, buses and places to eat.';
+      for (let k = 4; k >= 1; k--) item('var(--liv-' + k + ')', LIV[k].name + ' · ' + LIV[k].range, LIV[k].note); item(null, 'Little within a walk · under 20', 'Not shaded.'); }
+    else if (S.layer === 'grow') { $('#legend-title').textContent = 'Population growth'; $('#legend-note').textContent = 'Change in the number of people living within a half mile, April 2020 to April 2026.';
+      for (let k = 4; k >= 1; k--) item('var(--grow-' + k + ')', GROW[k].name); item(null, GROW[0].name, 'Not shaded.'); }
+    else { $('#legend-title').textContent = 'Both'; $('#legend-note').textContent = 'The full risk and livability layers, drawn see-through one over the other. Colours mix where they overlap.';
+      const ramp = (pre, title, note) => { const li = el('li'), sw = el('span'), t = el('span'), r = el('span', 'ramp'); for (let k = 1; k <= 4; k++) { const i = el('i'); i.style.background = 'var(--' + pre + '-' + k + ')'; r.append(i); } t.append(el('b', null, title), el('small', null, note), r); li.style.gridTemplateColumns = 'minmax(0, 1fr)'; li.append(t); ul.append(li); };
+      ramp('risk', 'Risk', 'Low to very high, left to right.'); ramp('liv', 'Livability', '20 to 100 points, left to right.');
+      const li = el('li'); li.style.gridTemplateColumns = 'minmax(0, 1fr)'; li.append(el('small', null, 'Use Shading to make the layers fainter or stronger.')); ul.append(li); }
+  }
+  function tables() {
+    const tb = $('#centers-table tbody'); tb.textContent = '';
+    const cs = [...F.center].sort((a, b) => (b.main - a.main) || (b.liv - a.liv));
+    for (const c of cs) { const tr = el('tr'); const td0 = el('td'); const b = el('button', 'go', c.label); b.type = 'button'; b.addEventListener('click', () => flyTo(c)); td0.append(b); if (!c.main) td0.append(el('span', 'tag', 'outer ring'));
+      const td2 = el('td'); const m = el('span', 'meter'); const bar = el('i'); bar.style.width = c.riskModShare + '%'; m.append(bar); td2.append(m, document.createTextNode(c.riskModShare + '%'));
+      const dg = c.p26 - c.p20;
+      tr.append(td0, el('td', 'n', String(c.liv)), el('td', 'n', c.p26.toLocaleString('en-US')), el('td', 'n', (dg > 0 ? '+' : '') + dg.toLocaleString('en-US')), td2, el('td', 'n', c.floodShare + '%'), el('td', 'n', c.softShare + '%'), el('td', 'n', c.steepShare + '%'), el('td', 'n', c.elev.toLocaleString('en-US') + ' ft'), el('td', null, c.wS ? c.wS[1] + ' min, to ' + c.wS[0] : 'None within 5 miles')); tb.append(tr); }
+    const tc = $('#city-table tbody'); tc.textContent = '';
+    for (const c of [...F.citystat].sort((a, b) => b.riskMod - a.riskMod)) { const tr = el('tr');
+      const t1 = el('td'); const m1 = el('span', 'meter'); const b1 = el('i'); b1.style.width = Math.min(100, c.riskMod) + '%'; m1.append(b1); t1.append(m1, document.createTextNode(c.riskMod.toFixed(1) + '%'));
+      const t3 = el('td'); const m3 = el('span', 'meter liv'); const b3 = el('i'); b3.style.width = Math.min(100, c.liv60) + '%'; m3.append(b3); t3.append(m3, document.createTextNode(c.liv60.toFixed(1) + '%'));
+      tr.append(el('td', null, c.name), el('td', 'n', c.pop20.toLocaleString('en-US') + ' to ' + c.pop26.toLocaleString('en-US')), el('td', 'n', '+' + (100 * (c.pop26 - c.pop20) / c.pop20).toFixed(1) + '%'), t1, el('td', 'n', c.riskHigh.toFixed(1) + '%'), t3, el('td', 'n', c.both.toFixed(1) + '%'), el('td', 'n', c.livRisky.toFixed(1) + '%')); tc.append(tr); }
+    landTables();
+    $('#show-parcels').parentElement.hidden = !F.parcel.length; $('#parcel-use').parentElement.hidden = !F.parcel.length;
+    const ul = $('#weights'); ul.textContent = '';
+    for (const k of ['supermarket', 'rail', 'park', 'eat', 'library', 'bus', 'pharmacy']) { const li = el('li'); li.append(el('b', null, META.weights[k] + ' points. '), document.createTextNode(WEIGHT_TEXT[k] + '.')); ul.append(li); }
+    const fl = $('#findings'); fl.textContent = '';
+    for (const f of (META.findings || [])) { const li = el('li'); li.append(el('b', null, f[0] + ' '), document.createTextNode(f[1])); fl.append(li); }
+    if (META.lede) $('#lede').textContent = META.lede;
+  }
+
+  function landTables() {
+    if (F.listing.length) { $('#land-section').hidden = false; $('#land-note').textContent = LAND.listingNote || '';
+      const tb = $('#land-table tbody'); tb.textContent = '';
+      for (const l of [...F.listing].sort((a, b) => (b.flat10 ?? -1) - (a.flat10 ?? -1))) { const tr = el('tr'), td0 = el('td'), b = el('button', 'go', l.address); b.type = 'button'; b.addEventListener('click', () => flyTo(l, l)); td0.append(b); if (l.match === 'part') td0.append(el('span', 'tag', 'parcel measured is part of the listing')); if (l.match === 'uncertain') td0.append(el('span', 'tag', 'parcel match uncertain')); if (l.match === 'near') td0.append(el('span', 'tag', 'matched to the nearest parcel of that size'));
+        const tdf = el('td'); if (l.flat10 != null) { const m = el('span', 'meter liv'), bar = el('i'); bar.style.width = Math.round(l.flat10 * 100) + '%'; bar.style.background = 'var(--line-ink)'; m.append(bar); tdf.append(m, document.createTextNode(pct(l.flat10))); } else tdf.textContent = 'not measured';
+        const ci = cellOf(l.p), tdz = el('td', null, [l.zoning, l.city].filter(Boolean).join(', '));
+        tr.append(td0, el('td', 'n', fmtAcres(l.acres)), el('td', 'n', l.price == null ? 'n/a' : '$' + l.price.toLocaleString('en-US')), el('td', 'n', l.price && l.acres ? '$' + Math.round(l.price / l.acres).toLocaleString('en-US') : 'n/a'), tdf, el('td', 'n', l.slopeMedian == null ? 'n/a' : l.slopeMedian.toFixed(0) + '%'), el('td', 'n', pct(l.flood)), el('td', 'n', ci < 0 ? 'n/a' : String(D.r[ci])), el('td', 'n', ci < 0 ? 'n/a' : String(D.l[ci])), tdz); tb.append(tr); } }
+    if (F.parcelstat.length) { $('#parcel-section').hidden = false; $('#parcel-note').textContent = LAND.parcelNote || '';
+      const tb = $('#parcel-summary tbody'); tb.textContent = ''; const sel = $('#parcel-use');
+      for (const r of F.parcelstat) { const tr = el('tr'); tr.append(el('td', null, r.use), el('td', 'n', r.n.toLocaleString('en-US')), el('td', 'n', r.flat.toLocaleString('en-US')), el('td', 'n', Math.round(r.flatAcres).toLocaleString('en-US'))); tb.append(tr); if (r.use !== 'All parcels surveyed') { const o = el('option', null, r.use.toLowerCase()); o.value = r.use; sel.append(o); } }
+      const vac = F.parcel.filter((p) => p.use.startsWith('Vacant land')).sort((a, b) => b.acres - a.acres).slice(0, 300);
+      if (vac.length) { $('#vacant-title').hidden = false; const vt = $('#vacant-table'); vt.hidden = false; const vb = vt.querySelector('tbody'); vb.textContent = '';
+        for (const p of vac) { const tr = el('tr'), td0 = el('td'), b = el('button', 'go', p.address || 'Parcel ' + p.pin); b.type = 'button'; b.addEventListener('click', () => { if (!S.show.parcels) { S.show.parcels = true; $('#show-parcels').checked = true; } flyTo(p, p); }); td0.append(b);
+          const tdf = el('td'), m = el('span', 'meter liv'), bar = el('i'); bar.style.width = Math.round(p.flat10 * 100) + '%'; bar.style.background = 'var(--line-ink)'; m.append(bar); tdf.append(m, document.createTextNode(pct(p.flat10)));
+          tr.append(td0, el('td', 'n', fmtAcres(p.acres)), tdf, el('td', 'n', pct(p.flood)), el('td', 'n', p.landValue ? '$' + p.landValue.toLocaleString('en-US') : 'n/a'), el('td', null, [p.zoning, p.city].filter(Boolean).join(', '))); vb.append(tr); } } }
+  }
+
+  // ---------- load
+  function parseCells(text) {
+    const linesTxt = text.split('\n'), keys = linesTxt[0].trim().split(',');
+    const big = { el: Int16Array, dS: Uint16Array, dP: Uint16Array, dL: Uint16Array, dR: Uint16Array, dX: Uint16Array, nE: Uint16Array, sl: Int16Array, p20: Uint16Array, p26: Uint16Array, dh: Int16Array };
+    for (const k of keys) if (k !== 'i' && k !== 'j') D[k] = new (big[k] || Uint8Array)(N);
+    has = new Uint8Array(N);
+    for (let n = 1; n < linesTxt.length; n++) { const ln = linesTxt[n]; if (!ln) continue; const a = ln.split(','); const idx = (+a[1]) * G.nlon + (+a[0]); has[idx] = 1; for (let c = 2; c < keys.length; c++) D[keys[c]][idx] = +a[c]; }
+  }
+  Promise.all([fetch('features.json').then((r) => r.json()), fetch('cells.csv').then((r) => r.text()), fetch('land.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])]).then(([feats, cells, land]) => {
+    for (const f of feats.concat(land)) { if (f.t === 'meta') META = f; else if (f.t === 'landmeta') LAND = f; else (F[f.t] || (F[f.t] = [])).push(f); }
+    G = META.grid; N = G.nlon * G.nlat; parseCells(cells);
+    const pr = (polys) => polys.map((rings) => rings.map((ring) => ring.map(proj)));
+    for (const c of F.city) { c.polys = pr(c.polys); c.luv = proj(c.label); }
+    for (const w of F.water) w.polys = pr(w.polys);
+    for (const k of ['road', 'rail', 'fault']) for (const r of F[k]) { r.lines = r.lines.map((l) => l.map(proj)); if (r.label) r.luv = proj(r.label); }
+    for (const k of ['station', 'center', 'market', 'waterlabel', 'listing', 'parcel']) for (const p of F[k]) p.uv = proj(p.p);
+    for (const k of ['listing', 'parcel']) for (const p of F[k]) if (p.polys) { p.polys = pr(p.polys); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const rings of p.polys) for (const q of rings[0]) { if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[0] > c) c = q[0]; if (q[1] > d) d = q[1]; } p.bb = [a, b, c, d]; }
+    readColors(); buildLayers(); S.ready = true; $('#loading').hidden = true; legend(); tables(); resize();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  }).catch((err) => { $('#loading').textContent = 'The map data did not load. Reload the page to try again.'; console.error(err); });
+
+  const retheme = () => { if (!S.ready) return; readColors(); buildLayers(); draw(); };
+  window.matchMedia('(prefers-color-scheme: dark) and (min-width: 99999px)').addEventListener('change', retheme);
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new ResizeObserver(resize).observe(box);
+  legend();
+})();
+</script>
+
+<script>(function(){if(parent===window)return;var last=0;function post(){var h=Math.ceil(document.documentElement.scrollHeight);if(h!==last){last=h;parent.postMessage({eastsideMapHeight:h},location.origin);}}var ro=new ResizeObserver(post);ro.observe(document.body);var w=document.querySelector(".wrap");if(w)ro.observe(w);[500,1500,4000,9000].forEach(function(ms){setTimeout(post,ms);});addEventListener("load",post);post();})();</script>
+</body></html>
