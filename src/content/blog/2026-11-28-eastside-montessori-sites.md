@@ -23,6 +23,19 @@ A school site should be on safe ground, near the families it serves, and flat en
 
 The map screens a neighborhood. It does not rate a single lot, and the scores are an index made for this map, not an official rating.
 
+### Next Potential Steps
+
+The map shows where the ground is safe and flat. It does not yet show where a school can go or where the children are. Ideas for later:
+
+- **Zoning for schools and childcare.** Each city and the county has its own rules on where a school is allowed. A layer for that would likely shorten the list more than slope does.
+- **Where the children are.** The growth layer counts everyone. Census counts of children under 5, set against licensed childcare capacity from the state, would show the underserved pockets.
+- **Drive time.** Most families arrive by car at 8 am. The number of young children within a 10-minute drive is probably closer to enrollment than the walkability score.
+- **Institutions before raw land.** The parcel layer has 249 mostly flat school, church and institution parcels. A church with spare rooms and a big flat lot often already has the parking and a playground.
+- **Newer flood studies.** The flood layer is the FEMA map, which lags behind events like the December 2025 records on Issaquah Creek. Near a creek, a moderate score deserves a closer look.
+- **A ranked shortlist.** Set weights for risk, children nearby, drive time, parcel size and price, and get the top 25 parcels with a one-page sheet each.
+- **A layer for the children.** Tree canopy, distance from highways for air and noise, and a park or trail within a walk for outdoor work.
+- **Other counties.** The same method works anywhere with lidar and parcel records.
+
 ### Reference Files
 
 Each opens on its own page.
