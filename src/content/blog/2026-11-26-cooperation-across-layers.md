@@ -18,6 +18,7 @@ Part 1 listed a **multi-layer cooperative network simulation** as a next step. T
 
 + **Clumping keeps cooperators alive, but only just.** On one grid, cooperators survive by clustering together, and a 4% bonus for defecting (b = 1.04) is still enough to wipe them out
 + **A second circle changes the outcome.** When a player's success also counts how its counterpart is doing on a second grid, cooperation lasts further. With a strong tie (α = 0.8) it survives to b = 1.24, about seven times further above 1 than on one grid
++ **One tie is enough.** That coupling is a single tie per player: each counts how one other player is doing as part of its own success, and nothing else differs from the single grid
 + **More circles, more cooperation.** With the same players on three grids at once, about two thirds still cooperate at b = 1.10, where a single grid has none left
 + **The players never got smarter.** They can't remember, forgive or plan. Everything above comes from how the networks are wired together
 + **It's a sketch, not a proof.** The grids are small. Every point is an average of three to ten runs, and near a tipping point the runs still disagree (two layers at b = 1.10 came out anywhere from 2% to 49%). The papers this follows use bigger systems and somewhat different rules
@@ -132,7 +133,13 @@ Part 2 found that the right amount of forgiveness rescues cooperation when signa
 
 It's tempting to read this as a picture of why community ties matter: someone who is a colleague, a neighbour and a parent at the same school has reputations in several places at once. The model is narrower than that. Nobody here has a reputation, and nobody is punished in one circle for cheating in another. The only thing that crosses between circles is how well a player is doing, and that alone was enough.
 
-**A note on getting married.** It's a timely subject for me. The two coupled grids are about the plainest model of a marriage I know. Two people keep their own neighbours and their own games, and agree that from now on, part of how well each is doing is how well the other is doing. That's α. Nothing else had to change: nobody got wiser or kinder, and at α = 0.8 cooperation still lasted about seven times further above 1 than it does alone. The clumps that held were the ones standing opposite each other. At α = 1, where only your partner's payoff counts, nearly everyone cooperates at every temptation I tried. I left that row out of the comparisons as a different game, but I'll admit it's a romantic one.
+**A note on getting married.** It's a timely subject for me. The two coupled grids are about the plainest model of a marriage I know. Two people keep their own neighbours and their own games, and agree that from now on, part of how well each is doing is how well the other is doing. That's α.
+
+That one tie was all it took. Nobody got wiser or kinder, nobody remembers, forgives or punishes, and each player counts the outcome of just one other player. At α = 0.8 that was enough for cooperation to survive a 24% bonus for defecting, where a single grid is finished by 4%. It doesn't stay between the two of them, either: a pair that cooperates props each other up, their neighbours copy what they see working, and the clumps that held were the ones standing opposite each other.
+
+It needn't be a marriage. The model only knows α, so a close friend would do as well as a spouse: any two people who count each other's outcomes as part of their own. Two limits apply. A big enough temptation still wins (past b = 1.24 the coupled grids collapse too), and every player in these runs has such a tie, which is more than I can say for the world.
+
+At α = 1, where only your partner's payoff counts, nearly everyone cooperates at every temptation I tried. I left that row out of the comparisons as a different game, but I'll admit it's a romantic one.
 
 For J ♥
 
