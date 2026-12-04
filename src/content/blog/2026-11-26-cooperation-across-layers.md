@@ -141,6 +141,8 @@ It needn't be a marriage. The model only knows α, so a close friend would do as
 
 At α = 1, where only your partner's payoff counts, nearly everyone cooperates at every temptation I tried. I left that row out of the comparisons as a different game, but I'll admit it's a romantic one.
 
+The series started as tournament strategies and ended up saying that one person whose outcome you count as your own is enough to change what survives around you.
+
 For J ♥
 
 ### Next Steps
