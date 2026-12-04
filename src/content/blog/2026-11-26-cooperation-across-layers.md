@@ -132,6 +132,10 @@ Part 2 found that the right amount of forgiveness rescues cooperation when signa
 
 It's tempting to read this as a picture of why community ties matter: someone who is a colleague, a neighbour and a parent at the same school has reputations in several places at once. The model is narrower than that. Nobody here has a reputation, and nobody is punished in one circle for cheating in another. The only thing that crosses between circles is how well a player is doing, and that alone was enough.
 
+**A note on getting married.** It's a timely subject for me. The two coupled grids are about the plainest model of a marriage I know. Two people keep their own neighbours and their own games, and agree that from now on, part of how well each is doing is how well the other is doing. That's α. Nothing else had to change: nobody got wiser or kinder, and at α = 0.8 cooperation still lasted about seven times further above 1 than it does alone. The clumps that held were the ones standing opposite each other. At α = 1, where only your partner's payoff counts, nearly everyone cooperates at every temptation I tried. I left that row out of the comparisons as a different game, but I'll admit it's a romantic one.
+
+For J ♥
+
 ### Next Steps
 
 + **Elinor Ostrom's design principles:** the original goal from part 1. Swap the pairwise game for a public goods game (a shared pot that multiplies contributions) and add Ostrom's (1990) monitoring and graduated sanctions on one layer, to see whether rules on one network protect commons on another
