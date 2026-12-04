@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper map: multilayer networks</title>
+<meta name="description" content="Pick a paper on multilayer networks and see the papers most like it, then read them without leaving the page.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="papers.css">
+</head>
+<body>
+<div class="app" id="app" data-pane="map">
+  <header class="top">
+    <div class="name">
+      <h1>Paper map</h1>
+      <p class="sub" id="sub">Pick a paper on multilayer networks to see the ones most like it.</p>
+    </div>
+    <div class="find">
+      <label class="visually-hidden" for="q">Find a paper</label>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a paper by title or author" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+      <div class="hits" id="hits" role="listbox" hidden></div>
+    </div>
+    <div class="panes seg" id="panes" role="group" aria-label="Show">
+      <button type="button" data-pane="map" aria-pressed="true">Map</button>
+      <button type="button" data-pane="list" aria-pressed="false">List</button>
+      <button type="button" data-pane="paper" aria-pressed="false">Paper</button>
+    </div>
+  </header>
+
+  <section class="list" aria-label="Papers on this map">
+    <div class="tabs seg" id="tabs" role="group" aria-label="Which papers">
+      <button type="button" data-tab="similar" aria-pressed="true">Similar</button>
+      <button type="button" data-tab="prior" aria-pressed="false">Earlier work</button>
+      <button type="button" data-tab="later" aria-pressed="false">Later work</button>
+    </div>
+    <p class="hint" id="tab-hint"></p>
+    <label class="sort" id="sort-wrap">Order by
+      <select id="sort">
+        <option value="sim">Most similar</option>
+        <option value="year">Newest</option>
+        <option value="cites">Most cited</option>
+      </select>
+    </label>
+    <ol class="rows" id="rows"></ol>
+  </section>
+
+  <main class="stage" id="stage">
+    <svg id="map" role="img" aria-label="A map of papers. The same papers are in the list beside it."></svg>
+    <div class="tip" id="tip" hidden></div>
+    <div class="legend" id="legend"></div>
+    <div class="zoom">
+      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="zoom-fit">Fit</button>
+    </div>
+    <p class="empty" id="empty" hidden></p>
+  </main>
+
+  <aside class="detail" id="detail" aria-label="The chosen paper" aria-live="polite"></aside>
+
+  <section class="reader" id="reader" aria-label="Reader" hidden>
+    <div class="reader-bar">
+      <button type="button" class="back" id="reader-back">Back to the map</button>
+      <div class="reader-title" id="reader-title"></div>
+      <span class="reader-page" id="reader-page"></span>
+      <span class="reader-zoom">
+        <button type="button" id="reader-out" aria-label="Smaller pages">&minus;</button>
+        <button type="button" id="reader-in" aria-label="Bigger pages">+</button>
+      </span>
+      <a id="reader-source" target="_blank" rel="noopener"></a>
+    </div>
+    <div class="reader-status" id="reader-status" role="status"></div>
+    <div class="pages" id="pages" tabindex="0"></div>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="papers.js"></script>
+</body>
+</html>

@@ -17,3 +17,6 @@ npm run build    # static site in dist/ — drafts left out
   and `python analysis/ipd_part2_charts.py` (charts → `public/charts/ipd2_*.html`)
 - Multilayer post: `python analysis/multilayer.py` (lattice sweeps → `analysis/results/multilayer.json`, ~20+ min, 4 processes)
   and `python analysis/multilayer_charts.py` (charts → `public/charts/ml_*.html`). Model in `analysis/lattice.py`.
+- Paper map (`/papers/`): the page is `public/papers/`. `python3 -I analysis/papers/build.py` rebuilds
+  `public/papers/data/*.json` from `analysis/papers/seeds.txt` (Semantic Scholar and arXiv, no key; fetches are
+  cached in `analysis/papers/cache/`, which is not in git). The page is marked `noindex` while it is a trial.

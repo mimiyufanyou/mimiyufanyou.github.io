@@ -1,0 +1,53 @@
+# One seed a line: id, a tab, and the brief's theme it came from (may be empty).
+ARXIV:1406.1784	Cooperation and games
+ARXIV:1704.04542	Cooperation and games
+ARXIV:1705.06972	Cooperation and games
+ARXIV:1902.06815	Tools and visualization
+ARXIV:2012.07669	Cooperation and games
+ARXIV:2401.04589	Structure and theory
+ARXIV:2411.10294	Cooperation and games
+ARXIV:2411.12556	Applications and machine learning
+ARXIV:2504.12581	Dynamics and resilience
+ARXIV:2505.07213	Cooperation and games
+ARXIV:2505.17688	Structure and theory
+ARXIV:2505.20378	Structure and theory
+ARXIV:2509.23409	Applications and machine learning
+ARXIV:2510.09341	Structure and theory
+ARXIV:2511.23371	Structure and theory
+ARXIV:2512.06638	Applications and machine learning
+ARXIV:2601.02603	Structure and theory
+ARXIV:2602.01922	Applications and machine learning
+ARXIV:2602.10960	Applications and machine learning
+ARXIV:2602.19129	Structure and theory
+ARXIV:2603.09854	Applications and machine learning
+ARXIV:2603.26225	Structure and theory
+ARXIV:2603.27685	Applications and machine learning
+ARXIV:2604.25492	Applications and machine learning
+ARXIV:2605.04199	Dynamics and resilience
+ARXIV:2605.09597	Tools and visualization
+ARXIV:2606.00196	Cooperation and games
+ARXIV:2607.06056	Cooperation and games
+ARXIV:2608.07344	Tools and visualization
+ARXIV:2609.08854	Dynamics and resilience
+ARXIV:2609.26031	Structure and theory
+ARXIV:2609.37253	Structure and theory
+ARXIV:2609.39155	Dynamics and resilience
+ARXIV:2610.18418	Dynamics and resilience
+ARXIV:2611.17545	Structure and theory
+ARXIV:2611.26985	Structure and theory
+ARXIV:2612.03692	Applications and machine learning
+DOI:10.1007/s11357-025-01974-2	Applications and machine learning
+DOI:10.1016/j.chaos.2023.113154	Cooperation and games
+DOI:10.1016/j.chaos.2024.115427	Cooperation and games
+DOI:10.1016/j.physa.2025.130534	Dynamics and resilience
+DOI:10.1038/s41467-024-55639-3	Dynamics and resilience
+DOI:10.1038/s41467-025-61127-z	Dynamics and resilience
+DOI:10.1038/s41562-021-01241-2	Cooperation and games
+DOI:10.1038/s42005-026-02773-7	Dynamics and resilience
+DOI:10.1093/comnet/cnag007	Dynamics and resilience
+DOI:10.1093/schbul/sbag127	Applications and machine learning
+DOI:10.1103/physrevlett.134.187401	Dynamics and resilience
+DOI:10.1109/TVCG.2023.3327402	Tools and visualization
+DOI:10.1111/cgf.13610	Tools and visualization
+DOI:10.1371/journal.pcbi.1012678	Cooperation and games
+DOI:10.1371/journal.pcbi.1014810	Cooperation and games
