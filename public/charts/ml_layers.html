@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On how many layers does each player cooperate?</title>
+<link rel="stylesheet" href="ml_kit.css">
+<style>
+  .panels { display: flex; align-items: stretch; height: 100%; gap: 4px; }
+  .panel { display: flex; flex-direction: column; min-width: 0; }
+  .panel h2 { font-size: 12px; font-weight: 600; margin: 0; text-align: center; color: #313131; }
+  .panel:first-child h2 { padding-left: 40px; }
+</style>
+</head>
+<body>
+<div class="viz">
+  <h1>On how many of its layers does a player cooperate?</h1>
+  <div class="row spread">
+    <label class="slider">Temptation b <input type="range" id="b" min="0" max="20" step="1" value="5"><output id="bval"></output></label>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="plot" id="plot"></div>
+  <div class="foot"><span id="note"></span><button class="link" id="toggle" type="button">Show as a table</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/dist/plot.umd.min.js"></script>
+<script src="ml_data.js"></script>
+<script src="ml_kit.js"></script>
+<script>
+(() => {
+  const { color, pct, style, tip, mount, legend } = ML_KIT;
+  const d = ML.multi, accent = color("--accent");
+  const shown = d.layers.map((m, k) => [m, k]).filter(([m]) => m > 1);
+  const slider = document.getElementById("b"), out = document.getElementById("bval");
+  slider.max = d.b.length - 1;
+  slider.value = Math.max(0, d.b.indexOf(1.1));
+
+  const rowsFor = (k, i) => (d.hist[k][i] || []).map((share, n) => ({ n, share, chance: d.hist_chance[k][i][n] }));
+
+  const chart = mount({
+    draw: (width, height) => {
+      const i = +slider.value;
+      const wrap = document.createElement("div");
+      wrap.className = "panels";
+      const bars = shown.reduce((sum, [m]) => sum + m + 1, 0);
+      const axis = 40, unit = (width - axis - 4 * (shown.length - 1)) / bars;
+      shown.forEach(([m, k], p) => {
+        const rows = rowsFor(k, i), first = p === 0;
+        const w = unit * (m + 1) + (first ? axis : 0);
+        const slot = (w - (first ? axis : 0) - 8) / (m + 1), inset = Math.max(2, (slot - 24) / 2);
+        const panel = document.createElement("div");
+        panel.className = "panel"; panel.style.width = w + "px";
+        const h2 = document.createElement("h2"); h2.textContent = m + " layers";
+        panel.append(h2, Plot.plot({
+          width: w, height: height - 18, marginLeft: first ? axis : 4, marginRight: 4, marginTop: 24, marginBottom: 38, style,
+          x: { type: "band", domain: d3.range(m + 1), padding: 0, label: p === 1 ? "Layers the player cooperates on" : null, labelAnchor: "center", labelArrow: "none", tickSize: 0, line: true },
+          y: { domain: [0, 1], label: first ? "Share of players" : null, labelArrow: "none", axis: first ? "left" : null, tickFormat: (v) => Math.round(v * 100) + "%", ticks: 5, grid: true, tickSize: 0 },
+          marks: [
+            Plot.barY(rows, { x: "n", y: "share", fill: accent, insetLeft: inset, insetRight: inset, ry2: 4 }),
+            Plot.tickY(rows, { x: "n", y: "chance", stroke: color("--ink"), strokeWidth: 2, insetLeft: inset - 2, insetRight: inset - 2 }),
+            Plot.tip(rows, Plot.pointerX({ x: "n", y: "share", ...tip, title: (r) => `${pct(r.share, 1)} of players cooperate on ${r.n} of ${m} layers\nUnrelated layers would give ${pct(r.chance, 1)}` })),
+          ],
+        }));
+        wrap.appendChild(panel);
+      });
+      return wrap;
+    },
+    table: () => {
+      const i = +slider.value;
+      const max = Math.max(...shown.map(([m]) => m));
+      return {
+        columns: ["Layers cooperated on", ...shown.flatMap(([m]) => [`${m} layers`, `${m} layers, if unrelated`])],
+        rows: d3.range(max + 1).map((n) => [n, ...shown.flatMap(([m, k]) => { const r = rowsFor(k, i)[n]; return r ? [pct(r.share, 1), pct(r.chance, 1)] : ["", ""]; })]),
+      };
+    },
+  });
+
+  function update() { out.textContent = d.b[+slider.value].toFixed(2); chart.render(); }
+  slider.addEventListener("input", update);
+  legend(document.getElementById("legend"), [["box", accent, "Players"], ["tick", "", "If each layer were unrelated to the others"]]);
+  document.getElementById("note").textContent = `Average of ${ML.meta.runs_per_point.multiplex} runs`;
+  out.textContent = d.b[+slider.value].toFixed(2);
+})();
+</script>
+</body>
+</html>

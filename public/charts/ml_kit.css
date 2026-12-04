@@ -1,0 +1,60 @@
+/* Shared look for the multilayer post's chart pages (ml_*.html). Light only, like the site. */
+:root {
+  --surface: #fff;
+  --ink: #333;
+  --ink-2: #6b6b6b;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #21918c;      /* one series, or the series the chart is about */
+  --context: #8c8c8c;     /* series shown for comparison */
+  --context-2: #4d4d4d;
+  --coop: #fde725;        /* a cooperator on a grid (the banner's yellow) */
+  --defect: #440154;      /* a defector (the banner's purple) */
+  --one: #21918c;         /* partners who disagree */
+  --ramp-1: #6dbdb7;      /* ordered series, light to dark (checked: one hue, even steps) */
+  --ramp-2: #21918c;
+  --ramp-3: #156a69;
+  --ramp-4: #0b4347;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink); background: var(--surface); -webkit-font-smoothing: antialiased;
+}
+.viz { height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 0; }
+.viz h1 { font-size: 14px; line-height: 1.3; margin: 0; font-weight: 600; color: #313131; }
+.viz .sub { margin: 0; color: var(--ink-2); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.row.spread { justify-content: space-between; }
+.legend { display: flex; flex-wrap: wrap; gap: 3px 14px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.key-line { display: inline-block; width: 16px; border-top: 2px solid; }
+.key-box { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.key-band { display: inline-block; width: 16px; height: 9px; border-radius: 2px; opacity: 0.22; }
+.key-tick { display: inline-block; width: 14px; border-top: 2px solid var(--ink); }
+.key-ring { display: inline-block; width: 11px; height: 11px; border: 1.5px solid var(--ink); border-radius: 2px; }
+.plot { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.plot svg { display: block; overflow: visible; }
+.plot.table { overflow: auto; }
+table.data { border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 0 0 6px; }
+table.data th, table.data td { padding: 3px 9px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+table.data th { position: sticky; top: 0; background: var(--surface); font-weight: 600; color: #313131; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+button, select, input { font: inherit; color: inherit; }
+button.link { white-space: nowrap; background: none; border: 0; padding: 2px 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+button.link:hover { color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.seg button { background: var(--surface); border: 0; padding: 3px 10px; cursor: pointer; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: #f0f0f0; color: var(--ink); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.slider { display: inline-flex; align-items: center; gap: 8px; }
+label.slider output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.6em; }
+input[type="range"] { accent-color: var(--accent); width: 150px; }
+.foot { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-2); padding-bottom: 2px; }
+.swatch-scale { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.swatch-scale i { display: inline-block; width: 110px; height: 9px; border-radius: 2px; }
+
+/* On a phone a long legend line wraps instead of running off the edge. */
+@media (max-width: 480px) { .legend span { white-space: normal; } }

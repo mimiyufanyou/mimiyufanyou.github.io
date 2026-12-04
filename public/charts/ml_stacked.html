@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three ways to wire the same game</title>
+<link rel="stylesheet" href="ml_kit.css">
+<style>
+  .viz { gap: 8px; }
+  .ctl { gap: 8px 18px; }
+  .ctl button.plain { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .stage { flex: 1; min-height: 0; }
+  #stack { width: 100%; height: 100%; display: block; }
+  .readout { color: var(--ink-2); min-height: 2.8em; }
+  .readout b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="viz">
+  <h1>Three ways to wire the same game</h1>
+  <div class="row ctl">
+    <div id="setup"></div>
+    <label class="slider">Temptation b <input type="range" id="b" min="1" max="1.3" step="0.01" value="1.03"><output id="bval"></output></label>
+    <label class="slider">Spread <input type="range" id="gap" min="0.15" max="1" step="0.01" value="0.5" style="width:90px"></label>
+    <button type="button" class="plain" id="restart">Restart</button>
+  </div>
+  <div class="legend">
+    <span><i class="key-box" style="background:var(--coop);box-shadow:0 0 0 1px var(--axis)"></i>Cooperates</span>
+    <span><i class="key-box" style="background:var(--defect)"></i>Defects</span>
+    <span>Drag to turn. Point at or tap a player to find it, and who it plays, on every layer.</span>
+  </div>
+  <div class="stage"><canvas id="stack" aria-label="The players drawn as stacked layers. Drag or use the arrow keys to turn the stack."></canvas></div>
+  <div class="readout" id="readout" aria-live="polite"></div>
+</div>
+<script src="ml_kit.js"></script>
+<script src="ml_model.js"></script>
+<script src="strata.js"></script>
+<script>
+(() => {
+  const { color, pct, segmented } = ML_KIT;
+  const L = 12, N = L * L;
+  const COOP = color("--coop"), DEFECT = color("--defect");
+  const $ = (id) => document.getElementById(id);
+  const setups = {
+    one: { mode: "single", layers: 1, alpha: 0, b: 1.03, labels: ["The grid"], joins: "none",
+           says: "One grid: every player plays its four neighbours, and its score is what it earns from them." },
+    two: { mode: "interdependent", layers: 2, alpha: 0.5, b: 1.1, labels: ["Grid B", "Grid A"], joins: "all",
+           says: "Two coupled grids: each player has a partner in the same seat on the other grid, and half of its score is its partner's payoff (α = 0.5)." },
+    many: { mode: "multiplex", layers: 3, alpha: 0, b: 1.1, labels: ["Layer 3", "Layer 2", "Layer 1"], joins: "focus",
+            says: "Three layers: the same players, shuffled into different seats on each layer, so everyone has different neighbours in each circle. A player's score is its total over all three." },
+  };
+  let key = "one", model = null, view = null, focus = null, quiet = 0;
+
+  // Layers are listed bottom first; the model's layer 0 goes on top.
+  const modelLayer = (i) => model.M - 1 - i;
+
+  function build() {
+    const s = setups[key];
+    model = ML_MODEL.create({ mode: s.mode, L, layers: s.layers, b: +$("b").value, alpha: s.alpha });
+    const layers = s.labels.map((label, i) => Strata.gridLayer(L, model.seat[modelLayer(i)], label));
+    const options = { layers, joins: s.joins, nodeRadius: 5.5, gap: +$("gap").value, turn: -0.5, tilt: 0.46,
+      nodeColor: (node, i) => (model.s[modelLayer(i)][model.seat[modelLayer(i)][node.id]] ? COOP : DEFECT),
+      onFocus: (id) => { focus = id; say(); } };
+    if (view) view.set(Object.assign(options, { turn: view.get("turn"), tilt: view.get("tilt") })); else view = Strata.create($("stack"), options);
+    focus = null; quiet = 0; say();
+  }
+
+  function say() {
+    const s = setups[key], out = $("readout");
+    const b = (t) => { const e = document.createElement("b"); e.textContent = t; return e; };
+    const parts = [document.createTextNode(s.says + " ")];
+    if (focus != null) {
+      const choices = Array.from({ length: model.M }, (_, l) => model.s[l][model.seat[l][focus]]);
+      const names = model.M === 1 ? [""] : key === "two" ? [" on grid A", " on grid B"] : choices.map((_, l) => " on layer " + (l + 1));
+      parts.push(b(`Player ${focus + 1} `), document.createTextNode(choices.map((c, l) => (c ? "cooperates" : "defects") + names[l]).join(", ") + "."));
+    } else {
+      parts.push(b(`Step ${model.t}: ${pct(model.share())} cooperate. `));
+      if (model.frozen()) parts.push(document.createTextNode("Everyone has ended up the same, which happens fast on a grid this small. Starting again…"));
+    }
+    out.replaceChildren(...parts);
+  }
+
+  // A slow tick, so single players can be watched changing their minds.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let inView = true;
+  new IntersectionObserver((e) => { inView = e[0].isIntersecting; }).observe($("stack"));
+  setInterval(() => {
+    if (still || !inView || document.hidden || !model) return;
+    if (model.frozen()) { if (++quiet > 8) { model.reset(); quiet = 0; } }
+    else model.step();
+    view.draw(); say();
+  }, 450);
+
+  segmented($("setup"), [["one", "One grid"], ["two", "Two coupled grids"], ["many", "Three layers"]], (v) => {
+    key = v; $("b").value = setups[v].b; $("bval").textContent = setups[v].b.toFixed(2); build();
+  });
+  $("b").addEventListener("input", () => { model.b = +$("b").value; $("bval").textContent = model.b.toFixed(2); });
+  $("gap").addEventListener("input", () => view.set({ gap: +$("gap").value }));
+  $("restart").addEventListener("click", () => { model.reset(); quiet = 0; view.draw(); say(); });
+  $("bval").textContent = (+$("b").value).toFixed(2);
+  build();
+})();
+</script>
+</body>
+</html>

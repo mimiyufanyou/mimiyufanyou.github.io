@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two grids, live</title>
+<link rel="stylesheet" href="ml_kit.css">
+<style>
+  .viz { gap: 8px; }
+  .presets button, .ctl button { background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .presets button[aria-pressed="true"] { background: #f0f0f0; font-weight: 600; }
+  .presets button:hover, .ctl button:hover { background: #f6f6f6; }
+  .presets { gap: 6px; }
+  .ctl { gap: 8px 18px; }
+  .stage { flex: 1; min-height: 0; position: relative; }
+  .grids { display: grid; justify-content: center; align-content: start; gap: 6px 14px; height: 100%; }
+  .grids figure { margin: 0; min-width: 0; }
+  .grids canvas { display: block; image-rendering: pixelated; border-radius: 3px; box-shadow: 0 0 0 1px var(--axis); }
+  .grids figcaption { padding-top: 4px; color: var(--ink-2); line-height: 1.3; }
+  .grids figcaption b { color: var(--ink); font-weight: 600; }
+  #stack { width: 100%; height: 100%; display: block; }
+  .stage[data-view="side"] #stack, .stage[data-view="stack"] .grids { display: none; }
+  .readout { color: var(--ink-2); min-height: 1.4em; }
+  .readout b { color: var(--ink); font-weight: 600; }
+  .trace { height: 104px; position: relative; }
+  .trace canvas { width: 100%; height: 100%; display: block; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<div class="viz">
+  <h1>Two grids, live</h1>
+  <div class="row presets" id="presets" role="group" aria-label="Starting points"></div>
+  <div class="row ctl">
+    <label class="slider">Temptation b <input type="range" id="b" min="1" max="1.4" step="0.01" value="1.03"><output id="bval"></output></label>
+    <label class="slider">Coupling α <input type="range" id="alpha" min="0" max="1" step="0.05" value="0"><output id="aval"></output></label>
+    <span class="row" style="gap:6px"><button type="button" id="play">Pause</button><button type="button" id="restart">Restart</button></span>
+    <div id="view"></div>
+  </div>
+  <div class="legend">
+    <span><i class="key-box" style="background:var(--coop);box-shadow:0 0 0 1px var(--axis)"></i>Cooperates</span>
+    <span><i class="key-box" style="background:var(--defect)"></i>Defects</span>
+    <span><i class="key-box" style="background:var(--one)"></i>Only one of the two partners cooperates (in “Both together”)</span>
+  </div>
+  <div class="stage" id="stage" data-view="side">
+    <div class="grids" id="grids">
+      <figure><canvas id="ga" role="img" aria-label="Grid A"></canvas><figcaption><b>Grid A</b> <span id="ca"></span></figcaption></figure>
+      <figure><canvas id="gb" role="img" aria-label="Grid B"></canvas><figcaption><b>Grid B</b> <span id="cb"></span></figcaption></figure>
+      <figure><canvas id="gj" role="img" aria-label="Both grids together"></canvas><figcaption><b>Both together</b> <span id="cj"></span></figcaption></figure>
+    </div>
+    <canvas id="stack" aria-label="The two grids as stacked layers, with the overlap between them. Drag to turn; point at a player to see its partner."></canvas>
+  </div>
+  <div class="readout" id="readout" aria-live="polite"></div>
+  <div class="trace"><canvas id="trace" role="img" aria-label="Share cooperating at each step so far"></canvas></div>
+  <div class="foot"><span>100 × 100 players on each grid, edges wrapped. The same model as the charts, run in your browser.</span></div>
+</div>
+<script src="ml_kit.js"></script>
+<script src="ml_model.js"></script>
+<script src="strata.js"></script>
+<script>
+(() => {
+  const { color, pct, segmented } = ML_KIT;
+  const L = 100, N = L * L;
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const COOP = rgb(color("--coop")), DEFECT = rgb(color("--defect")), ONE = rgb(color("--one"));
+  const $ = (id) => document.getElementById(id);
+  const model = ML_MODEL.create({ mode: "interdependent", L, b: 1.03, alpha: 0 });
+
+  // Each grid is painted one pixel a player, then stretched by the browser.
+  const panels = ["ga", "gb", "gj"].map((id) => {
+    const canvas = $(id); canvas.width = L; canvas.height = L;
+    const ctx = canvas.getContext("2d");
+    return { canvas, ctx, image: ctx.createImageData(L, L) };
+  });
+  let stats = { a: 0, b: 0, both: 0, one: 0, neither: 0 };
+  let history = [];   // average share cooperating after each step
+
+  function paint() {
+    const [sa, sb] = model.s, [pa, pb, pj] = panels.map((p) => p.image.data);
+    let a = 0, b = 0, both = 0, neither = 0;
+    for (let i = 0, k = 0; i < N; i++, k += 4) {
+      const x = sa[i], y = sb[i];
+      a += x; b += y;
+      const ca = x ? COOP : DEFECT, cb = y ? COOP : DEFECT, cj = x && y ? COOP : x || y ? ONE : DEFECT;
+      if (x && y) both++; else if (!x && !y) neither++;
+      pa[k] = ca[0]; pa[k + 1] = ca[1]; pa[k + 2] = ca[2]; pa[k + 3] = 255;
+      pb[k] = cb[0]; pb[k + 1] = cb[1]; pb[k + 2] = cb[2]; pb[k + 3] = 255;
+      pj[k] = cj[0]; pj[k + 1] = cj[1]; pj[k + 2] = cj[2]; pj[k + 3] = 255;
+    }
+    panels.forEach((p) => p.ctx.putImageData(p.image, 0, 0));
+    stats = { a: a / N, b: b / N, both: both / N, neither: neither / N, one: 1 - (both + neither) / N };
+    $("ca").textContent = pct(stats.a) + " cooperate";
+    $("cb").textContent = pct(stats.b) + " cooperate";
+    $("cj").textContent = pct(stats.both) + " both";
+    const dead = model.frozen();
+    $("readout").replaceChildren(...(dead && stats.a + stats.b === 0
+      ? [text("Step " + model.t.toLocaleString() + ". No cooperators are left, so there is nobody to copy them from. Press Restart.")]
+      : [bold("Step " + model.t.toLocaleString()), text(". Both partners cooperate for "), bold(pct(stats.both)), text(" of players; two unrelated grids would give " + pct(stats.a * stats.b) + ". Only one: " + pct(stats.one) + ". Neither: " + pct(stats.neither) + ".")]));
+    if (stage.dataset.view === "stack" && stack) stack.draw();
+    drawTrace();
+  }
+  const text = (s) => document.createTextNode(s);
+  const bold = (s) => { const b = document.createElement("b"); b.textContent = s; return b; };
+
+  // The line under the grids: average share cooperating at each step, on a log axis.
+  const trace = $("trace"), tctx = trace.getContext("2d");
+  function drawTrace() {
+    const box = trace.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (box.width < 40) return;
+    if (trace.width !== Math.round(box.width * dpr)) { trace.width = Math.round(box.width * dpr); trace.height = Math.round(box.height * dpr); }
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tctx.clearRect(0, 0, box.width, box.height);
+    const left = 34, right = 8, top = 24, bottom = 16, w = box.width - left - right, h = box.height - top - bottom;
+    const maxStep = Math.max(1000, history.length), X = (step) => left + w * Math.log10(step) / Math.log10(maxStep), Y = (v) => top + h * (1 - v);
+    tctx.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+    tctx.fillStyle = color("--ink-2"); tctx.strokeStyle = color("--grid"); tctx.lineWidth = 1;
+    tctx.textAlign = "left"; tctx.textBaseline = "top";
+    tctx.fillText("Share cooperating so far (both grids), by step on a log scale", 0, 0);
+    tctx.textAlign = "right"; tctx.textBaseline = "middle";
+    for (const v of [0, 0.5, 1]) { tctx.beginPath(); tctx.moveTo(left, Y(v)); tctx.lineTo(left + w, Y(v)); tctx.stroke(); tctx.fillText(Math.round(v * 100) + "%", left - 5, Y(v)); }
+    tctx.textAlign = "center"; tctx.textBaseline = "top";
+    for (let s = 1; s <= maxStep; s *= 10) tctx.fillText(s.toLocaleString(), Math.min(X(s), left + w - 12), top + h + 3);
+    if (!history.length) return;
+    tctx.strokeStyle = color("--accent"); tctx.lineWidth = 2; tctx.lineJoin = "round";
+    tctx.beginPath();
+    history.forEach((v, i) => (i ? tctx.lineTo(X(i + 1), Y(v)) : tctx.moveTo(X(1), Y(v))));
+    tctx.stroke();
+    const lastX = X(history.length), lastY = Y(history[history.length - 1]);
+    tctx.beginPath(); tctx.arc(lastX, lastY, 4, 0, 6.2832); tctx.fillStyle = color("--accent"); tctx.fill();
+    tctx.lineWidth = 2; tctx.strokeStyle = "#fff"; tctx.stroke();
+  }
+
+  // Size the grids to the room there is: three across, or two and one on a narrow screen.
+  const stage = $("stage"), grids = $("grids");
+  function fit() {
+    // Always three across: on a phone the grids are small but stay in one row, with two-line captions.
+    const w = stage.clientWidth, h = stage.clientHeight, narrow = w < 520;
+    const caption = narrow ? 40 : 24, gap = narrow ? 6 : 14;
+    const cell = Math.max(60, Math.floor(Math.min((w - gap * 2) / 3, h - caption)));
+    grids.style.columnGap = gap + "px";
+    grids.style.gridTemplateColumns = `repeat(3, ${cell}px)`;
+    for (const p of panels) { p.canvas.style.width = cell + "px"; p.canvas.style.height = cell + "px"; }
+    drawTrace();
+  }
+  new ResizeObserver(fit).observe(stage);
+
+  // The stacked view: Grid B at the bottom, the overlap in the middle, Grid A on top.
+  let stack = null;
+  function makeStack() {
+    const seat = (id) => [((id % L) + 0.5) / L, (((id / L) | 0) + 0.5) / L];
+    const pick = (x, y) => Math.min(L - 1, (y * L) | 0) * L + Math.min(L - 1, (x * L) | 0);
+    const neighbours = (id) => Array.from(model.nbr.subarray(4 * id, 4 * id + 4));
+    const layer = (panel, label) => ({ label, image: panel.canvas, seat, pick, neighbours });
+    stack = Strata.create($("stack"), {
+      layers: [layer(panels[1], "Grid B"), layer(panels[2], "Both together"), layer(panels[0], "Grid A")],
+      turn: -0.62, tilt: 0.38, gap: 0.36, joins: "focus", nodeRadius: 2, focusColor: "#000",
+    });
+  }
+
+  // Running it. It starts gently so the first break-up is visible, then speeds up.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let playing = !still, inView = true, budget = 0, last = performance.now();
+  const pace = (t) => (t < 20 ? 5 : t < 120 ? 20 : 60);   // steps a second
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing && inView && !document.hidden && !model.frozen()) {
+      budget += dt * pace(model.t);
+      let n = 0;
+      while (budget >= 1 && n < 6) { model.step(); history.push(model.share()); budget -= 1; n++; }
+      if (n) paint();
+    }
+    requestAnimationFrame(frame);
+  }
+  new IntersectionObserver((entries) => { inView = entries[0].isIntersecting; }).observe(stage);
+
+  const bIn = $("b"), aIn = $("alpha"), playBtn = $("play");
+  function show() { $("bval").textContent = (+bIn.value).toFixed(2); $("aval").textContent = (+aIn.value).toFixed(2); }
+  function restart() { model.reset(); history = []; budget = 0; paint(); }
+  function setPlaying(on) { playing = on; playBtn.textContent = on ? "Pause" : "Play"; }
+  function unpress() { for (const x of $("presets").children) x.setAttribute("aria-pressed", "false"); }
+  bIn.addEventListener("input", () => { model.b = +bIn.value; show(); unpress(); });
+  aIn.addEventListener("input", () => { model.alpha = +aIn.value; show(); unpress(); });
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  $("restart").addEventListener("click", () => { restart(); setPlaying(true); });
+
+  const presets = [
+    ["Two separate grids, b = 1.03", 1.03, 0],
+    ["Raise the temptation, b = 1.10", 1.1, 0],
+    ["Now couple them, α = 0.5", 1.1, 0.5],
+  ];
+  presets.forEach(([label, b, alpha], i) => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = label; btn.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    btn.addEventListener("click", () => {
+      bIn.value = b; aIn.value = alpha; model.b = b; model.alpha = alpha; show();
+      unpress(); btn.setAttribute("aria-pressed", "true");
+      restart(); setPlaying(true);
+    });
+    $("presets").appendChild(btn);
+  });
+
+  segmented($("view"), [["side", "Side by side"], ["stack", "Stacked"]], (v) => {
+    stage.dataset.view = v;
+    if (v === "stack") { if (!stack) makeStack(); stack.draw(); } else fit();
+  });
+
+  setPlaying(!still);
+  show(); fit(); paint();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
