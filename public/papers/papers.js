@@ -12,7 +12,7 @@
 
   let P = [], cites = [], near = [], meta = {}, abstracts = null, graph = null, yearColour = null, yearLo = 2014, yearHi = 2026;   // 2014: the year of the field's two big reviews
   const byId = new Map();
-  const state = { origin: null, picked: null, tab: "similar", sort: "sim", reading: false };
+  const state = { origin: null, picked: null, tab: "similar", sort: "sim", reading: false, lay: "alike", from: null, to: null };
   let opened;
   try { opened = new Set(JSON.parse(localStorage.getItem("papers.opened") || "[]")); } catch { opened = new Set(); }
 
@@ -27,12 +27,20 @@
     : { name: "Semantic Scholar", url: `https://www.semanticscholar.org/paper/${p.id}` };
   const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "its source"; } };
 
+  // ---------- years ----------
+  const SLICE_LO = 2000;                         // the year bars lump everything before this into one bar
+  const sliced = () => state.from != null || state.to != null;
+  const inYears = (y) => (state.from == null || y >= state.from) && (state.to == null || y <= state.to);
+  const yearWords = () => state.from != null && state.to != null ? (state.from === state.to ? `in ${state.from}` : `from ${state.from} to ${state.to}`)
+    : state.from != null ? `from ${state.from} on` : `up to ${state.to}`;
+
   // ---------- the map's papers ----------
   function buildGraph(o) {
-    const simTo = new Map(near[o].slice(0, MAP_SIZE));
+    const ok = (j) => inYears(P[j].y);          // the map draws only from the chosen years; its own paper always stays
+    const simTo = new Map(near[o].filter(([j]) => ok(j)).slice(0, MAP_SIZE));
     if (simTo.size < 12) {                       // a thin neighbourhood: add the neighbours' neighbours
       const second = new Map();
-      for (const [k, s] of near[o]) for (const [j, t] of near[k]) if (j !== o && !simTo.has(j)) second.set(j, Math.max(second.get(j) || 0, s * t));
+      for (const [k, s] of near[o]) for (const [j, t] of near[k]) if (j !== o && !simTo.has(j) && ok(j)) second.set(j, Math.max(second.get(j) || 0, s * t));
       [...second].sort((a, b) => b[1] - a[1]).slice(0, 12 - simTo.size).forEach(([j, s]) => simTo.set(j, s));
     }
     const ids = [o, ...simTo.keys()], inSet = new Set(ids), all = [];
@@ -51,12 +59,47 @@
       .force("x", d3.forceX().strength(0.035)).force("y", d3.forceY().strength(0.06))
       .stop();
     for (let k = 0; k < 340; k++) sim.tick();
+    for (const n of nodes) { n.ax = n.x; n.ay = n.y; }   // where each paper sits when the map is arranged by likeness
     const best = d3.max(simTo.values()) || 1;
     return { o, nodes, links, at, simTo, best, ids: inSet };
   }
 
+  // The same papers in order of time: a column for each year, older on the left. Papers that are alike
+  // settle at a similar height. A gap of more than two years is drawn as two, and marked on the axis.
+  const yearPadX = () => narrow() ? 52 : 64;
+  function layoutYear(g) {
+    const years = [...new Set(g.nodes.map((n) => n.p.y))].sort(d3.ascending), at = [0];
+    for (let k = 1; k < years.length; k++) at.push(at[k - 1] + Math.min(years[k] - years[k - 1], 2));
+    const span = at[at.length - 1], W = span ? Math.max(stage.clientWidth - 2 * yearPadX(), 240) : 0, step = span ? W / span : 0;
+    const X = new Map(years.map((y, k) => [y, span ? (at[k] / span - 0.5) * W : 0]));
+    const perColumn = Math.max(4, Math.floor((stage.clientHeight - 260) / 44));
+    const copies = g.nodes.map((n) => ({ n, r: n.r, y: n.ay * 0.7 }));
+    for (const [y, group] of d3.group(copies, (c) => c.n.p.y)) {
+      group.sort((a, b) => a.y - b.y);             // a crowded year spreads into side-by-side columns where there is room
+      const cols = Math.min(Math.ceil(group.length / perColumn), years.length === 1 ? 6 : Math.max(1, Math.floor(step / 40)));
+      group.forEach((c, k) => { c.fx = c.x = X.get(y) + (k % cols - (cols - 1) / 2) * 34; });
+    }
+    const copyOf = new Map(copies.map((c) => [c.n, c]));
+    const links = g.links.map((l) => ({ source: copyOf.get(l.source), target: copyOf.get(l.target), w: l.w }));
+    d3.forceSimulation(copies)
+      .force("link", d3.forceLink(links).distance(30).strength((l) => 0.04 + 0.2 * l.w))
+      .force("charge", d3.forceManyBody().strength(-140))
+      .force("collide", d3.forceCollide((c) => c.r + 12).iterations(3))
+      .force("y", d3.forceY(0).strength(0.04))
+      .stop().tick(300);
+    // Height carries no meaning in this arrangement, so stretch it (at most about twice) to use the room and let names show.
+    const ys = d3.extent(copies, (c) => c.y), free = stage.clientHeight - (band + 46) - Math.max(104, $("legend").offsetHeight + 26) - 48;   // 48: the lowest dot and its name
+    const stretch = Math.max(1, Math.min(2.2, free / Math.max(1, ys[1] - ys[0])));
+    for (const c of copies) { c.n.yx = c.fx; c.n.yy = c.y * stretch; }
+    g.axis = years.map((y, k) => {
+      const wide = k > 0 && years[k] - years[k - 1] > 2, before = k > 0 ? X.get(years[k - 1]) : 0;
+      return { y, x: X.get(y), gap: wide ? (X.get(y) + before) / 2 : null, half: wide ? (X.get(y) - before) / 2 : 0 };
+    });
+    g.squeezed = g.axis.some((d) => d.gap != null);
+  }
+
   // ---------- drawing ----------
-  const svg = d3.select("#map"), linkG = svg.append("g"), nodeG = svg.append("g");
+  const svg = d3.select("#map"), axisG = svg.append("g").attr("class", "axis"), linkG = svg.append("g"), nodeG = svg.append("g");
   let T = d3.zoomIdentity;
   const zoom = d3.zoom().scaleExtent([0.25, 6]).on("zoom", (e) => { T = e.transform; place(); });
   svg.call(zoom).on("dblclick.zoom", null);
@@ -65,7 +108,29 @@
     nodeG.selectAll("g.node").attr("transform", (n) => `translate(${T.applyX(n.x)},${T.applyY(n.y)})`);
     linkG.selectAll("line").attr("x1", (l) => T.applyX(l.source.x)).attr("y1", (l) => T.applyY(l.source.y))
       .attr("x2", (l) => T.applyX(l.target.x)).attr("y2", (l) => T.applyY(l.target.y));
+    placeAxis();
     declutter();
+  }
+  function drawAxis() {
+    const on = state.lay === "year" && graph.nodes.length > 1;
+    axisG.attr("display", on ? null : "none");
+    if (!on) return;
+    axisG.selectAll("g.tick").data(graph.axis, (d) => d.y).join((enter) => { const e = enter.append("g").attr("class", "tick"); e.append("line"); e.append("text"); return e; })
+      .select("text").text((d) => d.y);
+    axisG.selectAll("text.gap").data(graph.axis.filter((d) => d.gap != null)).join("text").attr("class", "gap").text("\u00b7\u00b7\u00b7");
+  }
+  function placeAxis() {
+    if (!graph || !graph.axis || state.lay !== "year") return;
+    const top = band + 28, h = stage.clientHeight;
+    let last = -Infinity;
+    axisG.selectAll("g.tick").each(function (d) {
+      const x = T.applyX(d.x), show = x - last >= 40;        // a year's name only where it fits
+      if (show) last = x;
+      const g = d3.select(this).attr("transform", `translate(${x},0)`);
+      g.select("text").attr("y", top).style("display", show ? null : "none");
+      g.select("line").attr("y1", top + 7).attr("y2", h);
+    });
+    axisG.selectAll("text.gap").attr("x", (d) => T.applyX(d.gap)).attr("y", top).style("display", (d) => T.k * d.half >= 30 ? null : "none");
   }
   // Show a name only where it fits: the map's paper first, then the chosen one, then the most cited.
   function declutter() {
@@ -80,18 +145,47 @@
       if (!clash) taken.push(box);
     }
   }
-  function fit() {
+  let band = 0;                                  // the height the controls take above the map
+  function fitTransform() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!graph || w < 60 || h < 60) return;
+    if (!graph || w < 60 || h < 60) return null;
+    const year = state.lay === "year";
+    band = $("tools").offsetHeight;
     const x = d3.extent(graph.nodes, (n) => n.x), y = d3.extent(graph.nodes, (n) => n.y);
-    const padX = 64, padTop = 34, padBottom = 104;
-    const k = Math.min(2.4, (w - padX * 2) / Math.max(1, x[1] - x[0]), (h - padTop - padBottom) / Math.max(1, y[1] - y[0]));
-    svg.call(zoom.transform, d3.zoomIdentity.translate(w / 2 - k * (x[0] + x[1]) / 2, padTop + (h - padTop - padBottom) / 2 - k * (y[0] + y[1]) / 2).scale(k));
+    const padX = year ? yearPadX() : 64, padTop = band + (year ? 46 : 24), padBottom = Math.max(104, $("legend").offsetHeight + 26);
+    const k = Math.max(0.25, Math.min(year ? 1 : 2.4, (w - padX * 2) / Math.max(1, x[1] - x[0]), (h - padTop - padBottom) / Math.max(1, y[1] - y[0])));
+    return d3.zoomIdentity.translate(w / 2 - k * (x[0] + x[1]) / 2, padTop + (h - padTop - padBottom) / 2 - k * (y[0] + y[1]) / 2).scale(k);
   }
+  function fit() { const t = fitTransform(); if (t) svg.call(zoom.transform, t); }
+  // Put every paper where the chosen arrangement wants it, gliding there when the arrangement was just switched.
+  let gliding = null;
+  function arrange(glide) {
+    const g = graph;
+    if (!g) return;
+    const year = state.lay === "year";
+    for (const b of $("arrange").children) b.setAttribute("aria-pressed", b.dataset.lay === state.lay ? "true" : "false");
+    drawLegend(); band = $("tools").offsetHeight;
+    if (year) { layoutYear(g); drawLegend(); }   // again: the legend says whether long gaps were squeezed
+    drawAxis();
+    if (gliding) { gliding.stop(); gliding = null; }
+    const start = g.nodes.map((n) => [n.x, n.y]), goal = g.nodes.map((n) => year ? [n.yx, n.yy] : [n.ax, n.ay]), T0 = T;
+    g.nodes.forEach((n, k) => { [n.x, n.y] = goal[k]; });
+    const T1 = fitTransform();
+    if (!glide || !T1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { if (T1) svg.call(zoom.transform, T1); place(); return; }
+    gliding = d3.timer((t) => {
+      const u = Math.min(1, t / 650), e = d3.easeCubicInOut(u), mix = (a, b) => a + (b - a) * e;
+      g.nodes.forEach((n, k) => { n.x = mix(start[k][0], goal[k][0]); n.y = mix(start[k][1], goal[k][1]); });
+      T = d3.zoomIdentity.translate(mix(T0.x, T1.x), mix(T0.y, T1.y)).scale(mix(T0.k, T1.k));
+      place();
+      if (u === 1) { gliding.stop(); gliding = null; svg.call(zoom.transform, T1); }
+    });
+  }
+  const refit = () => { if (state.lay === "year") arrange(false); else fit(); };
   function drawMap() {
     const g = graph;
     $("empty").hidden = g.nodes.length > 1;
-    if (g.nodes.length < 2) $("empty").textContent = "No similar papers are in this collection for this paper yet. It may be too new to have a reference list.";
+    if (g.nodes.length < 2) $("empty").textContent = sliced() ? `No similar papers ${yearWords()} are in this collection for this paper. Choose more years above the map.`
+      : "No similar papers are in this collection for this paper yet. It may be too new to have a reference list.";
     linkG.selectAll("line").data(g.links).join("line").attr("class", "link")
       .attr("stroke-width", (l) => 0.6 + 2.4 * l.w).attr("stroke-opacity", (l) => 0.14 + 0.5 * l.w);
     const node = nodeG.selectAll("g.node").data(g.nodes, (n) => n.i).join((enter) => {
@@ -111,7 +205,7 @@
     node.select(".ring").attr("r", (n) => n.r + 4).attr("display", (n) => n.i === g.o ? null : "none");
     node.select("text").attr("y", (n) => n.r + 14).text((n) => label(n.p));
     markPicked();
-    fit();
+    arrange(false);
   }
   function markPicked() {
     nodeG.selectAll("g.node").select(".pick").attr("r", (n) => n.r + (n.i === graph.o ? 9 : 5))
@@ -141,7 +235,8 @@
       row(scale, `${yearLo} or earlier to ${yearHi}`),
       row(dots, "Bigger means cited more"),
       row(el("i", "ring"), "The paper this map is drawn around"),
-      row("Lines join papers that are alike; closer means more alike."));
+      row(state.lay === "year" ? `Left to right is older to newer. Lines join papers that are alike.${graph && graph.squeezed ? " Gaps of more than two years are squeezed (\u00b7\u00b7\u00b7)." : ""}`
+        : "Lines join papers that are alike; closer means more alike."));
   }
 
   // ---------- the list ----------
@@ -154,7 +249,7 @@
     const g = graph, size = g.nodes.length;
     if (tab === "similar") {
       const rows = g.nodes.map((n) => ({ i: n.i, s: n.i === g.o ? Infinity : g.simTo.get(n.i) || 0 }));
-      const order = { sim: (a, b) => b.s - a.s, year: (a, b) => (P[b.i].y || 0) - (P[a.i].y || 0) || b.s - a.s, cites: (a, b) => P[b.i].c - P[a.i].c }[state.sort];
+      const order = { sim: (a, b) => b.s - a.s, year: (a, b) => (P[b.i].y || 0) - (P[a.i].y || 0) || b.s - a.s, old: (a, b) => (P[a.i].y || 0) - (P[b.i].y || 0) || b.s - a.s, cites: (a, b) => P[b.i].c - P[a.i].c }[state.sort];
       return rows.sort(order).map((r) => ({ i: r.i, bar: r.i === g.o ? null : r.s / g.best, text: `cited ${P[r.i].c.toLocaleString("en")}` }));
     }
     const tally = new Map();
@@ -164,7 +259,7 @@
       .map(([i, k]) => ({ i, text: tab === "prior" ? `${k} of ${size} cite it` : `cites ${k} of ${size}` }));
   }
   function renderList() {
-    $("tab-hint").textContent = HINTS[state.tab];
+    $("tab-hint").textContent = HINTS[state.tab] + (sliced() ? ` This map only draws papers ${yearWords()}.` : "");
     $("sort-wrap").hidden = state.tab !== "similar";
     const rows = rowsFor(state.tab), list = $("rows");
     list.replaceChildren(...rows.map((r) => {
@@ -311,6 +406,51 @@
   $("reader-back").addEventListener("click", () => go({ reading: false }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.reading && document.activeElement !== $("q")) go({ reading: false }); });
 
+  // ---------- choosing years ----------
+  const BIN = 8, BAR_H = 26;
+  let bins = 0, yearBrush = null;
+  const binOf = (y) => y < SLICE_LO ? 0 : Math.min(bins - 1, y - SLICE_LO + 1);
+  function setupYears() {
+    bins = yearHi - SLICE_LO + 2;                // one bar for everything before 2000, then a bar a year
+    const w = bins * BIN, bars = d3.select("#year-bars").attr("width", w).attr("height", BAR_H + 13);
+    bars.append("title").text("Papers like this map's paper, by year. Drag across the bars to choose years.");
+    bars.append("line").attr("class", "base").attr("x1", 0).attr("x2", w).attr("y1", BAR_H + 0.5).attr("y2", BAR_H + 0.5);
+    bars.append("g").selectAll("rect").data(d3.range(bins)).join("rect").attr("class", "bar").attr("x", (k) => k * BIN + 1).attr("width", BIN - 2);
+    bars.append("g").attr("class", "ticks").selectAll("text").data(d3.range(SLICE_LO, yearHi + 1).filter((y) => y % 10 === 0)).join("text")
+      .attr("x", (y) => (binOf(y) + 0.5) * BIN).attr("y", BAR_H + 11).text((y) => y);
+    const snap = ([x0, x1]) => { const a = Math.max(0, Math.min(bins - 1, Math.round(x0 / BIN))); return [a, Math.max(a + 1, Math.min(bins, Math.round(x1 / BIN)))]; };
+    yearBrush = d3.brushX().extent([[0, 0], [w, BAR_H]]).handleSize(6)
+      .on("brush", (e) => { if (!e.sourceEvent || !e.selection) return; const [a, b] = snap(e.selection); bars.selectAll(".bar").classed("in", (k) => k >= a && k < b); })
+      .on("end", (e) => {
+        if (!e.sourceEvent) return;
+        if (!e.selection) go({ from: null, to: null });
+        else { const [a, b] = snap(e.selection); go({ from: a === 0 ? null : SLICE_LO + a - 1, to: b === bins ? null : SLICE_LO + b - 2 }); }
+        drawYears();                             // settle the frame on whole years
+      });
+    bars.append("g").attr("class", "brush").call(yearBrush);
+    const from = $("year-from"), to = $("year-to");
+    from.append(new Option("the start", ""));
+    for (let y = SLICE_LO; y <= yearHi; y++) from.append(new Option(y, y));
+    for (let y = SLICE_LO - 1; y < yearHi; y++) to.append(new Option(y, y));
+    to.append(new Option("now", ""));
+    from.addEventListener("change", () => { const f = from.value ? Number(from.value) : null; go({ from: f, to: f != null && state.to != null && state.to < f ? (f >= yearHi ? null : f) : state.to }); });
+    to.addEventListener("change", () => { const t = to.value ? Number(to.value) : null; go({ to: t, from: t != null && state.from != null && state.from > t ? (t < SLICE_LO ? null : t) : state.from }); });
+    $("year-all").addEventListener("click", () => go({ from: null, to: null }));
+    for (const b of $("arrange").children) b.addEventListener("click", () => go({ lay: b.dataset.lay }));
+  }
+  // The bars count every paper like the map's paper, year by year; the frame over them is the years the map draws from.
+  function drawYears() {
+    const counts = new Array(bins).fill(0);
+    for (const [j] of near[state.origin]) counts[binOf(P[j].y)]++;
+    const top = Math.max(1, d3.max(counts)), tall = (k) => counts[k] ? Math.max(3, Math.round((BAR_H - 2) * counts[k] / top)) : 0;
+    const a = state.from == null ? 0 : binOf(state.from), b = state.to == null ? bins : binOf(state.to) + 1, bars = d3.select("#year-bars");
+    bars.selectAll(".bar").attr("y", (k) => BAR_H - tall(k)).attr("height", tall).classed("in", (k) => k >= a && k < b);
+    bars.select(".brush").call(yearBrush.move, sliced() ? [a * BIN, b * BIN] : null);
+    $("year-from").value = state.from == null ? "" : state.from;
+    $("year-to").value = state.to == null ? "" : state.to;
+    $("year-all").hidden = !sliced();
+  }
+
   // ---------- moving around ----------
   function pick(i, fromUser) {
     hover(null);                                   // a tap leaves no pointer to clear the highlight
@@ -321,7 +461,9 @@
   function go(change, { push = true } = {}) {
     const before = { ...state };
     Object.assign(state, change);
-    if (state.origin !== before.origin) { graph = buildGraph(state.origin); drawMap(); renderList(); $("sub").textContent = `Around: ${P[state.origin].t}`; }
+    if (state.origin !== before.origin || state.from !== before.from || state.to !== before.to) {
+      graph = buildGraph(state.origin); drawYears(); drawMap(); renderList(); $("sub").textContent = `Around: ${P[state.origin].t}`;
+    } else if (state.lay !== before.lay) arrange(true);
     if (state.picked !== before.picked || state.origin !== before.origin) { markPicked(); markRow(); renderDetail(); }
     if (state.reading !== before.reading || (state.reading && state.picked !== before.picked)) {
       const p = P[state.picked];
@@ -334,7 +476,7 @@
       } else {
         state.reading = false; readerRun++; dropPdf(); $("pages").replaceChildren(); $("reader-status").textContent = "";
         app.dataset.reading = ""; $("reader").hidden = true;
-        renderList(); renderDetail(); requestAnimationFrame(fit);
+        renderList(); renderDetail(); requestAnimationFrame(refit);
       }
     }
     if (push && location.hash !== address()) history.pushState(null, "", address());
@@ -343,20 +485,27 @@
     const q = new URLSearchParams({ o: P[state.origin].id });
     if (state.picked != null && state.picked !== state.origin) q.set("p", P[state.picked].id);
     if (state.reading) q.set("read", "1");
+    if (state.lay === "year") q.set("lay", "year");
+    if (sliced()) q.set("y", `${state.from ?? ""}-${state.to ?? ""}`);
     return "#" + q;
   }
   function fromAddress() {
     const q = new URLSearchParams(location.hash.slice(1)), o = byId.get(q.get("o"));
     if (o == null) return null;
     const p = byId.get(q.get("p"));
-    return { origin: o, picked: p == null ? o : p, reading: q.get("read") === "1" };
+    const y = /^(\d{4})?-(\d{4})?$/.exec(q.get("y") || "") || [];
+    let from = y[1] ? Number(y[1]) : null, to = y[2] ? Number(y[2]) : null;      // kept to the years the controls can show
+    if (from != null) from = from < SLICE_LO ? null : Math.min(from, yearHi);
+    if (to != null) to = to >= yearHi ? null : Math.max(to, SLICE_LO - 1);
+    if (from != null && to != null && from > to) to = from >= yearHi ? null : from;
+    return { origin: o, picked: p == null ? o : p, reading: q.get("read") === "1", lay: q.get("lay") === "year" ? "year" : "alike", from, to };
   }
   window.addEventListener("popstate", () => { const next = fromAddress(); if (next) go(next, { push: false }); });
 
   function setPane(name) {
     app.dataset.pane = name;
     for (const b of $("panes").children) b.setAttribute("aria-pressed", b.dataset.pane === name ? "true" : "false");
-    if (name === "map") requestAnimationFrame(fit);
+    if (name === "map") requestAnimationFrame(refit);
   }
   for (const b of $("panes").children) b.addEventListener("click", () => setPane(b.dataset.pane));
   for (const b of $("tabs").children) b.addEventListener("click", () => {
@@ -369,7 +518,7 @@
   $("zoom-out").addEventListener("click", () => svg.call(zoom.scaleBy, 1 / 1.35));
   $("zoom-fit").addEventListener("click", fit);
   let resizing = 0;
-  new ResizeObserver(() => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(() => { if (!state.reading) fit(); else { sizePages(); if (cur) for (const n of cur.visible) queue(n); } }); }).observe(document.body);
+  new ResizeObserver(() => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(() => { if (!state.reading) refit(); else { sizePages(); if (cur) for (const n of cur.visible) queue(n); } }); }).observe(document.body);
 
   // ---------- finding a paper ----------
   const q = $("q"), hits = $("hits");
@@ -418,13 +567,13 @@
     for (const list of near) list.sort((x, y) => y[1] - x[1]);
     yearHi = Math.min(d3.max(P, (p) => p.y) || yearHi, new Date().getFullYear());   // a journal issue can be dated next year
     yearColour = d3.scaleSequential(d3.interpolateRgbBasis(["#d3ebe7", "#8fcdc7", "#21918c", "#156a69", "#0b4347"])).domain([yearLo, yearHi]).clamp(true);
-    drawLegend();
+    setupYears();
     const foot = $("foot"), s2 = el("a", null, "Semantic Scholar"), ax = el("a", null, "arXiv");
     s2.href = "https://www.semanticscholar.org"; ax.href = "https://arxiv.org"; s2.target = ax.target = "_blank"; s2.rel = ax.rel = "noopener";
     foot.append(`${count(P.length, "paper", "papers")}, grown from ${meta.seeds} starting papers on multilayer networks. Citation data from `, s2, ", abstracts from ", ax, `, built ${meta.built}. PDFs load from their source and are not stored here.`);
     const first = fromAddress() || (() => {
       const seeds = P.filter((p) => p.seed), pickOne = seeds.find((p) => p.ax === "2401.04589") || seeds.sort((a, b) => near[b.i].length - near[a.i].length)[0] || P[0];
-      return { origin: pickOne.i, picked: pickOne.i, reading: false };
+      return { origin: pickOne.i, picked: pickOne.i, reading: false, lay: "alike", from: null, to: null };
     })();
     go(first, { push: false });
     history.replaceState(null, "", address());       // so Back from the next map returns to this one

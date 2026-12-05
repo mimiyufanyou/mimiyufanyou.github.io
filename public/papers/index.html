@@ -39,6 +39,7 @@
       <select id="sort">
         <option value="sim">Most similar</option>
         <option value="year">Newest</option>
+        <option value="old">Oldest</option>
         <option value="cites">Most cited</option>
       </select>
     </label>
@@ -46,6 +47,18 @@
   </section>
 
   <main class="stage" id="stage">
+    <div class="tools" id="tools">
+      <div class="seg" id="arrange" role="group" aria-label="Arrange the map">
+        <button type="button" data-lay="alike" aria-pressed="true">By likeness</button>
+        <button type="button" data-lay="year" aria-pressed="false">By year</button>
+      </div>
+      <svg id="year-bars" role="img" aria-label="Similar papers by year. Drag across the bars to choose years."></svg>
+      <span class="range">
+        <label>From <select id="year-from"></select></label>
+        <label>to <select id="year-to"></select></label>
+      </span>
+      <button type="button" class="btn small" id="year-all" hidden>All years</button>
+    </div>
     <svg id="map" role="img" aria-label="A map of papers. The same papers are in the list beside it."></svg>
     <div class="tip" id="tip" hidden></div>
     <div class="legend" id="legend"></div>
