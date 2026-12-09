@@ -21,7 +21,8 @@ This is my current best and pretty lame attempt at representing this information
 
 
 <figure class="chart">
-  <iframe src="/charts/map_stadia_stamen_toner.html" title="Bakeries, florists and parks on a toner map" loading="lazy"></iframe>
+  <img src="/img/olfactory_map_vancouver.png" alt="Map of Vancouver and North Vancouver with soft toast, pink and green circles marking bakeries, florists and parks, densest downtown" />
+  <figcaption>Bakeries, florists and parks around Vancouver. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</figcaption>
 </figure>
 
 
