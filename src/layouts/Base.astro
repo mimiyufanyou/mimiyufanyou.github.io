@@ -14,9 +14,9 @@ const canonical = new URL(Astro.url.pathname.replace(/\.html$/, ""), Astro.site)
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 const path = Astro.url.pathname.replace(/\.html$/, "");
 const menu = [
-  { href: "/about", label: "About" },
-  { href: "/blog", label: "Blog" },
+  { href: "/blog", label: "Writing" },
   { href: "/projects", label: "Projects" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Get In Touch" },
 ];
 const isHere = (href: string) => path === href || path.startsWith(href + "/");
@@ -39,31 +39,32 @@ const isHere = (href: string) => path === href || path.startsWith(href + "/");
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     {ogImage && <meta property="og:image" content={ogImage} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@700;800&family=Inter:wght@400;500;600&display=swap" />
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
 
-    <aside class="logo">
-      <a href="/" aria-label="Back to Index"><img src={SITE.avatar} alt="" width="90" height="90" /></a>
-      <span class="logo-prompt code">Back to Index</span>
-    </aside>
-
-    <nav class="menu" aria-label="Main">
-      <ul>
-        {menu.map((m) => (
-          <li><a href={m.href} aria-current={isHere(m.href) ? "page" : undefined}>{m.label}</a></li>
-        ))}
-      </ul>
-    </nav>
+    <div class="wrap">
+      <header class="site">
+        <a class="brand" href="/"><img src={`${SITE.avatar}&s=96`} alt="" width="32" height="32" />{SITE.name}</a>
+        <nav class="menu" aria-label="Main">
+          {menu.map((m) => (
+            <a href={m.href} aria-current={isHere(m.href) ? "page" : undefined}>{m.label}</a>
+          ))}
+        </nav>
+      </header>
 
     <main id="content">
       <slot />
     </main>
 
-    <div class="footer">
-      <span class="block">&copy; {new Date().getFullYear()} {SITE.name}</span>
-      <span class="block"><small>&lt;/&gt; Built with <a href="https://astro.build">Astro</a>, in the style of <a href="https://github.com/heiswayi/the-plain">The Plain</a>.</small></span>
+      <div class="footer">
+        <span>&copy; {new Date().getFullYear()} {SITE.name}</span>
+        <span>Built with <a href="https://astro.build">Astro</a></span>
+      </div>
     </div>
   </body>
 </html>

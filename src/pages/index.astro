@@ -1,47 +1,163 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getPosts, getProjects, shortDate } from "../data";
+import { QUESTIONS } from "../questions";
 
+const posts = await getPosts();
 const projects = await getProjects();
-const posts = (await getPosts()).slice(0, 3);
+
+type Card = { href: string; img?: string; title: string; meta: string; side?: boolean };
+
+const postCard = (p: (typeof posts)[number], label?: string): Card => ({
+  href: `/blog/${p.id}`,
+  img: p.data.thumb ?? p.data.image,
+  title: label ?? p.data.title.split(":")[0],
+  meta: p.data.wip ? "Still in progress" : `${shortDate(p.data.date)}, ${p.data.date.getUTCFullYear()}`,
+});
+const projectCard = (p: (typeof projects)[number], label?: string): Card => ({
+  href: p.data.url,
+  img: p.data.image,
+  title: label ?? p.data.title,
+  meta: `Project, ${p.data.years}`,
+  side: true,
+});
+
+const used = new Set<string>();
+const sections = QUESTIONS.map(({ q, items }) => ({
+  q,
+  cards: items.flatMap((it): Card[] => {
+    if ("post" in it) {
+      const p = posts.find((x) => x.id === it.post);
+      if (p) used.add(p.id);
+      return p ? [postCard(p, it.label)] : [];
+    }
+    const p = projects.find((x) => x.id === it.project);
+    return p ? [projectCard(p, it.label)] : [];
+  }),
+})).filter((s) => s.cards.length > 0);
+
+const rest = posts.filter((p) => !used.has(p.id)).map((p) => postCard(p));
+if (rest.length > 0) sections.push({ q: "More writing", cards: rest });
+
+// The grid's first state: the same seeded shuffle the page script uses.
+const W = 12, H = 8;
+let s = 11;
+const cells = Array.from({ length: W * H }, () => {
+  s = (s * 1664525 + 1013904223) % 4294967296;
+  return s / 4294967296 < 0.62 ? 1 : 0;
+});
+const startCount = cells.reduce((a: number, v) => a + v, 0);
 ---
 
 <Base>
-  <section>
-    <p>Hello.</p>
-    <p>
-      I've spent ten years distilling phenomena into insights, exploring novel data sources, and hopefully
-      making some interesting things. Recently I've been building human-in-the-loop AI systems.
-    </p>
-    <p>
-      This is my digital home for <a href="/projects">projects</a>, <a href="/blog">writing</a> and anything
-      else that comes to mind. If you'd like to reach out about opportunities, see <a href="/contact">Get In Touch</a>.
-    </p>
+  <div class="home">
+    <section class="hero">
+      <div class="hero-text">
+        <h1>Hello. 👋</h1>
+        <p>
+          I've spent ten years distilling phenomena into insights, exploring novel data sources, and hopefully
+          making some interesting things.
+        </p>
+        <p>Recently I've been building human-in-the-loop AI systems.</p>
+      </div>
 
-    <div class="divider"></div>
-
-    {projects.length > 0 && (
-      <>
-        <h3 class="year">Projects</h3>
-        <ul class="list">
-          {projects.map((p) => (
-            <li>
-              <div class="post-date code"><span>{p.data.years}</span></div>
-              <a class="title" href={p.data.url}>{p.data.title} ↗</a>
-            </li>
+      <div class="play">
+        <div class="cells" id="cells" data-seed="11">
+          {cells.map((v, i) => (
+            <button type="button" class={v ? "on" : undefined} aria-pressed={v ? "true" : "false"} aria-label={`Square ${i + 1}, ${v ? "cooperating" : "not cooperating"}. Click to switch.`}></button>
           ))}
-        </ul>
-      </>
-    )}
+        </div>
+        <div class="play-row">
+          <button type="button" class="btn" id="play-round">Play A Round</button>
+          <button type="button" class="btn ghost" id="play-shuffle">Shuffle</button>
+          <span class="play-count" aria-live="polite">Round <span id="play-n">0</span> · <span id="play-coop">{startCount}</span> of {W * H} cooperating</span>
+        </div>
+        <p class="play-note">
+          Dark squares cooperate, pale ones don't. Each round, every square copies whichever neighbour did best.
+          Click a square to change its mind.
+        </p>
+      </div>
+    </section>
 
-    <h3 class="year">Recent writing</h3>
-    <ul class="list">
-      {posts.map((p) => (
-        <li>
-          <div class="post-date code"><span>{shortDate(p.data.date)}</span></div>
-          <a class="title" href={`/blog/${p.id}`}>{p.data.title}</a>
-        </li>
+    <section class="questions">
+      <p class="lead">Here is what I'm wondering about, and what I've made while wondering.</p>
+      {sections.map((sec) => (
+        <article class="q">
+          <h2>{sec.q}</h2>
+          <div class="q-cards">
+            {sec.cards.map((c) => (
+              <a href={c.href}>
+                {c.img && <img src={c.img} alt="" loading="lazy" class={c.side ? "side" : undefined} />}
+                <span class="q-title">{c.title}</span>
+                <span class="q-meta">{c.meta}</span>
+              </a>
+            ))}
+          </div>
+        </article>
       ))}
-    </ul>
-  </section>
+    </section>
+
+    <div class="ask">
+      <p>Have a question?</p>
+      <a class="btn" href="/contact">Get In Touch</a>
+    </div>
+  </div>
 </Base>
+
+<script is:inline>
+  (function () {
+    var W = 12, H = 8, b = 1.5;
+    var box = document.getElementById("cells");
+    if (!box) return;
+    var btns = Array.prototype.slice.call(box.querySelectorAll("button"));
+    var grid = btns.map(function (el) { return el.classList.contains("on") ? 1 : 0; });
+    var seed = Number(box.dataset.seed) || 11, round = 0;
+    var nEl = document.getElementById("play-n"), cEl = document.getElementById("play-coop");
+
+    function shuffled(sd) {
+      var g = [], s = sd;
+      for (var i = 0; i < W * H; i++) { s = (s * 1664525 + 1013904223) % 4294967296; g.push(s / 4294967296 < 0.62 ? 1 : 0); }
+      return g;
+    }
+    function around(i) {
+      var x = i % W, y = (i - x) / W, out = [];
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        out.push(((y + dy + H) % H) * W + ((x + dx + W) % W));
+      }
+      return out;
+    }
+    // One round: everyone plays their eight neighbours and themselves (Nowak and May's
+    // spatial game), then copies the best scorer nearby. At b = 1.5 cooperation first
+    // collapses to a few clusters, then grows back from them.
+    function play(g) {
+      var pay = g.map(function (v, i) {
+        var p = v === 1 ? 1 : 0;
+        around(i).forEach(function (j) { if (g[j] === 1) p += v === 1 ? 1 : b; });
+        return p;
+      });
+      return g.map(function (v, i) {
+        var best = pay[i], pick = v;
+        around(i).forEach(function (j) { if (pay[j] > best) { best = pay[j]; pick = g[j]; } });
+        return pick;
+      });
+    }
+    function draw() {
+      var n = 0;
+      btns.forEach(function (el, i) {
+        var on = grid[i] === 1;
+        if (on) n++;
+        el.classList.toggle("on", on);
+        el.setAttribute("aria-pressed", on ? "true" : "false");
+        el.setAttribute("aria-label", "Square " + (i + 1) + ", " + (on ? "cooperating" : "not cooperating") + ". Click to switch.");
+      });
+      nEl.textContent = String(round);
+      cEl.textContent = String(n);
+    }
+    btns.forEach(function (el, i) {
+      el.addEventListener("click", function () { grid[i] = grid[i] ? 0 : 1; draw(); });
+    });
+    document.getElementById("play-round").addEventListener("click", function () { grid = play(grid); round++; draw(); });
+    document.getElementById("play-shuffle").addEventListener("click", function () { seed += 7; grid = shuffled(seed); round = 0; draw(); });
+  })();
+</script>
